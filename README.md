@@ -14,13 +14,53 @@ VinylValueCheck is a specialized web application designed for vinyl collectors a
 3. Install dependencies (if any).
 
 ## Usage
-1. Open `index.html` in a web browser
-2. Enter a list of songs in the provided text area. Each song should be on a new line.
-3. Click the 'Search' button to initiate the search.
-4. The results will be displayed in the table below the search area.
+1. Run `npm install`
+2. Run `npm run dev`
+3. Open the local Vite URL in a web browser
+4. Enter a list of songs in the provided text area. Each song should be on a new line.
+5. Click the 'Search' button to initiate the search.
+6. The results will be displayed in the table below the search area.
+
+## Playlist pricing
+To price a YouTube playlist from the command line:
+
+```sh
+node scripts/price-playlist.mjs "https://www.youtube.com/playlist?list=PLYapdvbx1R5hDvJyGgGt1g9x-uSOu0C0Q" playlist-prices.tsv
+```
+
+The script uses `yt-dlp` for playlist titles and Discogs for release prices.
+
+## YouTube liked videos to Discogs Wantlist
+This can be done programmatically, but run it as a dry run first because YouTube video titles do not always map cleanly to Discogs release IDs.
+
+Prerequisites:
+
+- Install `yt-dlp`.
+- Be signed in to YouTube in Chrome, or set `YTDLP_BROWSER=firefox`, `safari`, etc.
+- Create a Discogs personal access token at `https://www.discogs.com/settings/developers`.
+- Add these to `.env`:
+
+```sh
+DISCOGS_USER_TOKEN=your_discogs_user_token
+DISCOGS_USERNAME=your_discogs_username
+```
+
+Preview matches without changing Discogs:
+
+```sh
+npm run wantlist:liked
+```
+
+Add confident matches to your Wantlist:
+
+```sh
+npm run wantlist:liked:apply
+```
+
+The report is written to `liked-youtube-discogs-wantlist.tsv`. Rows marked `needs_review` are deliberately not added automatically.
 
 ## Configuration
-- **API Key & Secret**: Before using the app, you must obtain an API key and secret from Discogs. Replace `apiKey` and `apiSecret` in the script with your own credentials.
+- **API Key & Secret**: Before using the app, you must obtain a Consumer Key and Consumer Secret from Discogs. Copy `.env.example` to `.env`, then set `VITE_KEY` and `VITE_SECRET`.
 
 ## Dependencies
 - **Discogs API**: For fetching record data.

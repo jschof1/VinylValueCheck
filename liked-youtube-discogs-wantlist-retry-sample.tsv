@@ -1,0 +1,12 @@
+index	youtube_title	discogs_release_id	discogs_release_title	confidence	status	note	youtube_url
+0001	DN Party ‎– Gone (Alpha Dub Instrumental)	363068	DN Party* - Gone	1.00	needs_review	Could not verify against release details	https://www.youtube.com/watch?v=j_2aXFUKYAA
+0002	DJ Tjizza - Marnika [RoP01]	35579143	Various - I Want To Shower With Your Emotions	0.00	matched	Matched against Discogs release details	https://www.youtube.com/watch?v=11QtPMI0KqQ
+0003	Dataman - Infrastruktur			0.00	not_found	No Discogs vinyl release result	https://www.youtube.com/watch?v=H61l6xPMLmQ
+0004	The Black Poney Orchestra - Take 1 [BPO001]	8533602	The Black Pony Orchestra - The Black Pony Orchestra 001	0.50	needs_review	Low-confidence or weak artist/title match; not auto-added	https://www.youtube.com/watch?v=WppKjxEeCQ0
+0005	Silicon Scally - Thruput			0.00	not_found	No Discogs vinyl release result	https://www.youtube.com/watch?v=z2npnK4of74
+0006	B2. Rupert Marnie - Freezer Dub - CQTR004	31641115	Various - CQTR004	0.20	needs_review	Low-confidence or weak artist/title match; not auto-added	https://www.youtube.com/watch?v=gOXomF4JSwI
+0007	A1. Alejo - Base One - CQTR004	31641115	Various - CQTR004	0.25	needs_review	Low-confidence or weak artist/title match; not auto-added	https://www.youtube.com/watch?v=uXMPys0Z9wM
+0008	A2. Alejo - Crazy Stranger - CQTR004	31641115	Various - CQTR004	0.25	needs_review	Low-confidence or weak artist/title match; not auto-added	https://www.youtube.com/watch?v=yGUW5Vj0pIc
+0009	Onoffon - No Matter What [Siku Series 006]	32857377	Various - Siku Series 006	0.00	matched	Matched against Discogs release details	https://www.youtube.com/watch?v=KWiNrv2kyEg
+0010	Bombillas Rotas	6398582	Mann-Frosch* - I See The Future	0.00	needs_review	Low-confidence match; not auto-added	https://www.youtube.com/watch?v=OHbfpcdNGvs
+0011	I Can Move Move (Baby Rollén Remix)	31357321	Eris Drew - I Can Move Move	1.00	needs_review	Could not verify against release details	https://www.youtube.com/watch?v=iL0xO6hhgEM

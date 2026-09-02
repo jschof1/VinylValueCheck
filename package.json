@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "wantlist:liked": "node scripts/liked-youtube-to-discogs-wantlist.mjs",
+    "wantlist:liked:apply": "node scripts/liked-youtube-to-discogs-wantlist.mjs --apply"
   },
   "devDependencies": {
     "typescript": "^5.2.2",

@@ -1,0 +1,6 @@
+index	youtube_title	discogs_release_id	discogs_release_title	confidence	status	note	youtube_url
+0001	DN Party ‎– Gone (Alpha Dub Instrumental)	363068	DN Party* - Gone	1.00	matched		https://www.youtube.com/watch?v=j_2aXFUKYAA
+0002	DJ Tjizza - Marnika [RoP01]	35579143	Various - I Want To Shower With Your Emotions	0.00	needs_review	Low-confidence match; not auto-added	https://www.youtube.com/watch?v=11QtPMI0KqQ
+0003	Dataman - Infrastruktur			0.00	not_found	No Discogs vinyl release result	https://www.youtube.com/watch?v=H61l6xPMLmQ
+0004	The Black Poney Orchestra - Take 1 [BPO001]			0.00	not_found	No Discogs vinyl release result	https://www.youtube.com/watch?v=WppKjxEeCQ0
+0005	Silicon Scally - Thruput			0.00	not_found	No Discogs vinyl release result	https://www.youtube.com/watch?v=z2npnK4of74
