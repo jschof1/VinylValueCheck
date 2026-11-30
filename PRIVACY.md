@@ -17,7 +17,7 @@ Vinyl Value Check is a Chrome extension that displays Discogs vinyl market price
 - All Discogs search, release, marketplace price, and Wantlist API calls are sent directly from your browser to `https://api.discogs.com` subject to [Discogs' Privacy Policy](https://support.discogs.com/hc/en-us/articles/360009334593-Privacy-Policy).
 
 ## Permissions Used
-- `storage` — Saves your settings and local price cache.
+- `storage` & `unlimitedStorage` — Saves your settings and persistent local price cache so playlists do not need to be refetched.
 - `identity` — Runs Chrome's `launchWebAuthFlow` for 1-click Discogs OAuth sign-in.
 - Host access to `*.youtube.com` — Reads visible video titles, durations, and descriptions on YouTube pages to overlay Discogs price badges.
 - Host access to `api.discogs.com` — Fetches Discogs vinyl release matches, prices, and optional Wantlist updates.

@@ -719,8 +719,25 @@ async function getStoredUpdateInfo() {
   });
 }
 
+function isStoreManagedInstall() {
+  const manifest = chrome.runtime?.getManifest?.();
+  if (!manifest) return false;
+  if (manifest.update_url) return true;
+  if (Array.isArray(manifest.permissions) && !manifest.permissions.includes('alarms')) return true;
+  return false;
+}
+
 async function runUpdateCheck() {
-  const currentVersion = chrome.runtime?.getManifest?.()?.version || '2.3.0';
+  const currentVersion = chrome.runtime?.getManifest?.()?.version || '2.3.2';
+  if (isStoreManagedInstall()) {
+    return {
+      ok: true,
+      managedByStore: true,
+      currentVersion,
+      latestVersion: currentVersion,
+      updateAvailable: false,
+    };
+  }
   const info = await fetchLatestRelease(currentVersion);
   cachedUpdateInfo = info;
   chrome.storage.local.set({ [UPDATE_INFO_KEY]: info });
@@ -736,7 +753,7 @@ async function runUpdateCheck() {
 }
 
 function scheduleUpdateAlarm() {
-  if (!chrome.alarms?.create) return;
+  if (isStoreManagedInstall() || !chrome.alarms?.create) return;
   chrome.alarms.create(UPDATE_ALARM_NAME, { periodInMinutes: 720 });
 }
 

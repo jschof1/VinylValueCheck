@@ -36,7 +36,20 @@ function showFeedback(text, kind = 'ok') {
   els.feedback.hidden = false;
 }
 
+function isStoreManagedInstall() {
+  const manifest = chrome.runtime?.getManifest?.();
+  if (!manifest) return false;
+  if (manifest.update_url) return true;
+  if (Array.isArray(manifest.permissions) && !manifest.permissions.includes('alarms')) return true;
+  return false;
+}
+
 function renderUpdateBanner(updateInfo) {
+  if (isStoreManagedInstall()) {
+    els.updateBanner.hidden = true;
+    if (els.checkUpdatesBtn) els.checkUpdatesBtn.hidden = true;
+    return;
+  }
   if (updateInfo?.updateAvailable && updateInfo?.latestVersion) {
     els.updateBanner.href = updateInfo.downloadUrl || updateInfo.releaseUrl || '#';
     els.updateBannerText.textContent = `v${updateInfo.latestVersion} available`;

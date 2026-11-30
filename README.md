@@ -57,7 +57,7 @@ Digging for records on YouTube usually means copying titles into Discogs tab aft
 ## Install in 30 Seconds
 
 ### Option A: Download the Release ZIP (Recommended)
-1. Download `vinyl-value-check-extension-v2.3.1.zip` from the **[Latest Release](https://github.com/jschof1/VinylValueCheck/releases/latest)** and unzip it.
+1. Download `vinyl-value-check-extension-v2.3.2.zip` from the **[Latest Release](https://github.com/jschof1/VinylValueCheck/releases/latest)** and unzip it.
 2. Open `chrome://extensions` in Chrome (or Brave / Edge / Arc / Vivaldi).
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped folder.
