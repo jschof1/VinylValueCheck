@@ -1,79 +1,154 @@
-# VinylValueCheck
+<div align="center">
 
-## Overview
-VinylValueCheck is a specialized web application designed for vinyl collectors and enthusiasts. It leverages the Discogs API to fetch and display the lowest market prices for vinyl records. Users can input a list of songs, and the app retrieves corresponding data from Discogs, presenting it in an easily readable table format.
+<img src="extension/icons/icon128.png" width="84" height="84" alt="Vinyl Value Check icon" />
 
-## Features
-- **Song Price Lookup**: Input a list of songs to find the lowest price for each on the Discogs market.
-- **Dynamic Table Display**: Results are displayed in a table with sortable columns for song name, master ID, and lowest price.
-- **Efficient Search**: Utilizes the Discogs API for fast and accurate vinyl record price checks.
+# Vinyl Value Check
 
-## Installation
-1. Clone the repository to your local machine.
-2. Navigate to the project directory.
-3. Install dependencies (if any).
+**See live Discogs vinyl prices right on top of YouTube tracks and playlists.**
 
-## Usage
-1. Run `npm install`
-2. Run `npm run dev`
-3. Open the local Vite URL in a web browser
-4. Enter a list of songs in the provided text area. Each song should be on a new line.
-5. Click the 'Search' button to initiate the search.
-6. The results will be displayed in the table below the search area.
+A fast, zero-dependency Chrome extension built for crate diggers, DJs, and vinyl collectors. Spot bargains, check VG+ market values, inspect pressings, and add records straight to your Discogs Wantlist without leaving YouTube.
 
-## Playlist pricing
-To price a YouTube playlist from the command line:
+[![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://github.com/jschof1/VinylValueCheck/releases/latest)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-22c55e?style=flat-square)](#architecture)
+[![License: MIT](https://img.shields.io/badge/license-MIT-f59e0b?style=flat-square)](LICENSE)
+[![Download Extension](https://img.shields.io/badge/download-latest%20zip-ec4899?style=flat-square)](https://github.com/jschof1/VinylValueCheck/releases/latest)
 
+</div>
+
+---
+
+<p align="center">
+  <img src="docs/screenshots/playlist-crate-digger.png" alt="YouTube playlist with circular Discogs price badges and Playlist Crate Digger dock" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/youtube-search-popover.png" alt="YouTube search results with circular vinyl badge and detailed Discogs popover" width="68%" />
+  <img src="docs/screenshots/extension-popup.png" alt="Vinyl Value Check extension popup with 1-click Discogs OAuth" width="29%" />
+</p>
+
+---
+
+## Why Vinyl Value Check?
+
+Digging for records on YouTube usually means copying titles into Discogs tab after tab just to find out whether a track is a £6 bargain or a £180 grail. **Vinyl Value Check** puts the Discogs price directly onto every track thumbnail across YouTube:
+
+- **Circular vinyl price badges** in the top-left corner of thumbnails on Home, Search, Subscriptions, Playlists, Liked Videos, and Watch sidebars — color-coded by price tier:
+  - 🟢 **≤ £15** Bargain
+  - 🟡 **£15 – £45** Mid-range
+  - 🟠 **£45 – £120** Collectible
+  - 🩷 **£120+** Grail
+  - A pink corner dot marks pressings already in your **Discogs Wantlist**.
+- **Click any badge for the full breakdown** (without leaving YouTube):
+  - **Lowest for sale** (+ live count of copies available)
+  - **VG+ / NM / M / VG** Discogs condition price guide
+  - Label, catalog number, year, country, format, and **Have / Want** rarity ratio
+  - Direct **Discogs** & **Shop** links + **1-click Add / Remove Wantlist**
+  - **Switch pressing** between candidate Discogs pressings or refine the search inline
+- **Watch page price bar**: Reads direct `discogs.com/release/...` or `/master/...` links from video descriptions and verifies linked YouTube video IDs & tracklist durations for exact pressing matches.
+- **Playlist Crate Digger dock** (on `/playlist` pages & Liked Videos):
+  - Shows live progress (`checked / total`), playlist **Total / Top / Low** value, and remaining Discogs API quota
+  - **Price All** steadily scans huge 500+ track playlists in background cruise control without breaking rate limits
+  - **1-click Price Tier Filters** (`All`, `≤£15`, `£15–45`, `£45+`) dim non-matching rows so you can spot cheap crates or rarities instantly
+- **1-Click Discogs Sign-In (OAuth 1.0a)**: No developer portal or token copy-pasting required. Every user signs into their own free Discogs account and gets their own independent **60 req/min** API quota.
+
+---
+
+## Install in 30 Seconds
+
+### Option A: Download the Release ZIP (Recommended)
+1. Download `vinyl-value-check-extension-v2.1.0.zip` from the **[Latest Release](https://github.com/jschof1/VinylValueCheck/releases/latest)** and unzip it.
+2. Open `chrome://extensions` in Chrome (or Brave / Edge / Arc / Vivaldi).
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and select the unzipped folder.
+5. Click the **Vinyl Value Check** icon in your toolbar → click **Connect Discogs** → click **Authorize**.
+6. Open YouTube and start digging.
+
+### Option B: Load Directly from Source
 ```sh
-node scripts/price-playlist.mjs "https://www.youtube.com/playlist?list=PLYapdvbx1R5hDvJyGgGt1g9x-uSOu0C0Q" playlist-prices.tsv
+git clone https://github.com/jschof1/VinylValueCheck.git
+```
+Then load `VinylValueCheck/extension` via `chrome://extensions` → **Developer mode** → **Load unpacked** (no build step or `npm install` needed).
+
+---
+
+## How Rate Limiting & Giant Playlists Work
+
+Discogs enforces a strict **60 requests/minute** limit per authenticated user. Vinyl Value Check is engineered from the ground up so large playlists and heavy digging sessions stay smooth:
+
+1. **Per-User Independent Quota via Edge-Signed OAuth**:
+   - Our lightweight Cloudflare Worker signs OAuth 1.0a headers using our app secret in ~1ms and never calls Discogs on your behalf.
+   - Your browser calls `api.discogs.com` directly from your own IP using your own OAuth token — avoiding shared-server `429` blocks and scaling cleanly across thousands of users.
+2. **Instant Batch Caching (Local + Shared Edge KV)**:
+   - Up to **3,000 tracks** are cached locally in `chrome.storage.local` (7-day TTL), deduplicated by both YouTube `videoId` and normalized `(artist, track)`.
+   - Previously looked-up YouTube video IDs are also batch-checked against a shared Cloudflare KV cache (24h TTL, personal fields stripped) so popular tracks hydrate in ~30ms with **0 Discogs API calls**.
+3. **Two-Gear Adaptive Pacing**:
+   - **Browse Burst (`300ms`)** when scrolling Home or Search so visible tracks pop in immediately.
+   - **Playlist Cruise Control (`1,180ms` ≈ 50 req/min)** automatically engages on large playlist scans so tracks stream in continuously without hitting 60-second rate-limit walls. If a `429` cooldown ever triggers, the dock displays a calm countdown and resumes automatically.
+4. **Smart Music Filtering**:
+   - Uses `IntersectionObserver` to prioritize tracks on screen and automatically skips podcasts, reviews, and hour-long DJ sets (leaving a subtle click-to-check vinyl dot if you ever want to look one up manually).
+
+---
+
+## Architecture
+
+```text
+VinylValueCheck/
+├── extension/                  # Zero-build Chrome MV3 extension (Load unpacked directly)
+│   ├── manifest.json           # MV3 manifest (ES module service worker + Shadow DOM content script)
+│   ├── src/
+│   │   ├── background.js       # Priority queue, OAuth flow, batch cache, Wantlist actions
+│   │   ├── content.js          # YouTube SPA observer, circular badges, popover & Playlist dock
+│   │   ├── content-helpers.js  # Isolated content-script formatting & music heuristics
+│   │   └── lib/
+│   │       ├── parser.js       # YouTube title cleaner, catalog code & Discogs link extractor
+│   │       ├── matcher.js      # Release ranking, tracklist, duration & exact videoId verifier
+│   │       ├── discogs.js      # Edge-signed OAuth / PAT client & cruise-control rate limiter
+│   │       ├── lookup.js       # End-to-end track lookup & pressing enrichment pipeline
+│   │       ├── pricing.js      # Multi-currency formatting, tiers & VG+ condition parsing
+│   │       └── cache.js        # chrome.storage.local TTL/LRU cache & settings
+│   └── popup/                  # Toolbar popup UI (Connect Discogs, currency, mode, quota)
+├── worker/                     # Zero-dependency Cloudflare Worker (OAuth edge signing + KV cache)
+│   ├── wrangler.jsonc
+│   └── src/
+│       ├── worker.mjs          # Edge-signing endpoints & sanitized shared batch cache
+│       ├── oauth.mjs           # Pure Web Crypto RFC 5849 HMAC-SHA1 signer
+│       ├── crypto.mjs          # AES-256-GCM stateless session token sealing
+│       └── dev-server.mjs      # Local Node 22 dev server
+├── scripts/
+│   ├── pack-extension.mjs      # Builds clean Chrome Web Store ZIP in dist/
+│   ├── price-playlist.mjs      # CLI: price a YouTube playlist to TSV via yt-dlp + Discogs
+│   └── liked-youtube-to-discogs-wantlist.mjs  # CLI: match YouTube Liked Videos to Discogs Wantlist
+└── tests/                      # 29 zero-dependency Node unit tests (node --test)
 ```
 
-The script uses `yt-dlp` for playlist titles and Discogs for release prices.
+---
 
-## YouTube liked videos to Discogs Wantlist
-This can be done programmatically, but run it as a dry run first because YouTube video titles do not always map cleanly to Discogs release IDs.
+## Development & Self-Hosting
 
-Prerequisites:
-
-- Install `yt-dlp`.
-- Be signed in to YouTube in Chrome, or set `YTDLP_BROWSER=firefox`, `safari`, etc.
-- Create a Discogs personal access token at `https://www.discogs.com/settings/developers`.
-- Add these to `.env`:
+Requires **Node.js 22+**. No `npm install` is needed to run the extension, Worker, or test suite.
 
 ```sh
-DISCOGS_USER_TOKEN=your_discogs_user_token
-DISCOGS_USERNAME=your_discogs_username
+# Run all unit tests (parser, matcher, pricing, rate limiter, OAuth Worker & cache)
+npm test
+
+# Package a clean Chrome Web Store / release ZIP into dist/
+npm run extension:pack
+
+# Run the OAuth & shared-cache Worker locally on http://127.0.0.1:8787
+node worker/src/dev-server.mjs
 ```
 
-Preview matches without changing Discogs:
+To self-host your own Cloudflare Worker instance (free tier), see **[worker/README.md](worker/README.md)**.
 
-```sh
-npm run wantlist:liked
-```
+### Optional CLI Tools
+The repo also includes two Node CLI scripts for batch workflows:
+- **Price a YouTube playlist to TSV:** `node scripts/price-playlist.mjs "<playlist-url>" playlist-prices.tsv`
+- **Preview YouTube Liked Videos → Discogs Wantlist:** `npm run wantlist:liked` (and `npm run wantlist:liked:apply` to add confident matches)
 
-Add confident matches to your Wantlist:
+---
 
-```sh
-npm run wantlist:liked:apply
-```
+## Privacy & Attribution
 
-The report is written to `liked-youtube-discogs-wantlist.tsv`. Rows marked `needs_review` are deliberately not added automatically.
-
-## Configuration
-- **API Key & Secret**: Before using the app, you must obtain a Consumer Key and Consumer Secret from Discogs. Copy `.env.example` to `.env`, then set `VITE_KEY` and `VITE_SECRET`.
-
-## Dependencies
-- **Discogs API**: For fetching record data.
-- A modern web browser with JavaScript enabled.
-
-## Contributing
-Contributions to VinylValueCheck are welcome. Please follow the standard fork-and-pull request workflow.
-
-## License
-This project is licensed under the MIT License - see the `LICENSE` file for details.
-
-## Support
-For support, please open an issue in the GitHub repository.
-
-## Author
-[Jack Schofield](https://github.com/jschof1/)
+- See **[PRIVACY.md](PRIVACY.md)** for full details on local storage, OAuth edge signing, and permissions.
+- This application uses Discogs' API but is not affiliated with, sponsored, or endorsed by Discogs. Discogs is a trademark of Zink Media, LLC.
+- Licensed under the **[MIT License](LICENSE)** — built by [Jack Schofield](https://github.com/jschof1).

@@ -26,3 +26,6 @@ public
 src/datatable.min.js
 src/datatable.min.css
 .env
+extension/local-config.json
+worker/.env
+worker/.wrangler

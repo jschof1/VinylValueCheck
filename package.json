@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "extension:pack": "node scripts/pack-extension.mjs",
+    "extension:setup-local": "node scripts/setup-local-extension-config.mjs",
     "wantlist:liked": "node scripts/liked-youtube-to-discogs-wantlist.mjs",
     "wantlist:liked:apply": "node scripts/liked-youtube-to-discogs-wantlist.mjs --apply"
   },

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vinyl Value Check</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <span class="brand-disc" aria-hidden="true">£</span>
+        <div>
+          <h1>Vinyl Value Check</h1>
+          <p class="subtitle">Discogs prices on YouTube</p>
+        </div>
+      </div>
+      <label class="switch" title="Enable or pause YouTube overlays">
+        <input type="checkbox" id="enabledToggle" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="status-bar">
+      <div class="stat">
+        <span class="stat-label">Discogs</span>
+        <span class="stat-value" id="authStatus">Checking…</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">API Quota</span>
+        <span class="stat-value" id="quotaStatus">60/60</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Cached</span>
+        <span class="stat-value" id="cacheCount">0</span>
+      </div>
+    </section>
+
+    <section class="card oauth-card">
+      <div class="section-head">
+        <h2>Discogs Account</h2>
+        <span id="authBadge" class="pill-badge">Not connected</span>
+      </div>
+      <p class="hint" id="oauthHint">
+        Sign in with your own free Discogs account for an independent 60 req/min quota, VG+ guides, and 1-click Wantlist.
+      </p>
+      <div class="btn-row">
+        <button id="connectOAuthBtn" class="btn primary" type="button">Connect Discogs</button>
+        <button id="disconnectOAuthBtn" class="btn" type="button" hidden>Sign Out</button>
+      </div>
+      <div id="feedback" class="feedback" hidden></div>
+    </section>
+
+    <section class="card">
+      <div class="field-row">
+        <label for="priceMode">Badge Price</label>
+        <select id="priceMode">
+          <option value="lowest">Lowest for sale</option>
+          <option value="vgplus">VG+ suggested</option>
+        </select>
+      </div>
+
+      <div class="field-row">
+        <label for="currency">Currency</label>
+        <select id="currency">
+          <option value="GBP">GBP (£)</option>
+          <option value="USD">USD ($)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="JPY">JPY (¥)</option>
+          <option value="CAD">CAD (C$)</option>
+          <option value="AUD">AUD (A$)</option>
+        </select>
+      </div>
+
+      <div class="field-row">
+        <label for="scanMode">Auto-scan</label>
+        <select id="scanMode">
+          <option value="smart">Smart (Music tracks)</option>
+          <option value="all">All YouTube videos</option>
+          <option value="manual">Click badge only</option>
+        </select>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="showNonMusicDot" />
+        <span>Show subtle click-to-check disc on non-music / unmatched tracks</span>
+      </label>
+    </section>
+
+    <section class="card">
+      <details class="fallback-details" id="advancedDetails">
+        <summary>Advanced: OAuth Server &amp; Manual Token</summary>
+
+        <label class="input-label" for="workerUrlInput" style="margin-top:8px;">OAuth &amp; Shared Cache Worker URL</label>
+        <input id="workerUrlInput" type="text" placeholder="https://vinyl-value-check-api.jackschofield1.workers.dev" autocomplete="off" />
+
+        <div class="section-head" style="margin-top:10px;margin-bottom:4px;">
+          <label class="input-label" for="tokenInput" style="margin:0;">Personal Access Token (optional fallback)</label>
+          <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener noreferrer">Get token ↗</a>
+        </div>
+        <input id="tokenInput" type="password" placeholder="Paste Discogs Personal Access Token" autocomplete="off" />
+
+        <div class="fallback-grid">
+          <input id="keyInput" type="text" placeholder="Consumer Key (optional)" autocomplete="off" />
+          <input id="secretInput" type="password" placeholder="Consumer Secret (optional)" autocomplete="off" />
+        </div>
+
+        <div class="btn-row">
+          <button id="saveCredsBtn" class="btn primary" type="button">Save &amp; Test</button>
+          <button id="clearCacheBtn" class="btn" type="button">Clear Cache</button>
+        </div>
+      </details>
+    </section>
+
+    <footer class="legend">
+      <span class="dot bargain"></span><span>≤£15</span>
+      <span class="dot mid"></span><span>£15–45</span>
+      <span class="dot pricey"></span><span>£45–120</span>
+      <span class="dot grail"></span><span>£120+</span>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

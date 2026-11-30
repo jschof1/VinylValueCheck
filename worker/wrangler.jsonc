@@ -1,0 +1,13 @@
+{
+  "name": "vinyl-value-check-api",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true,
+  "preview_urls": false,
+  "kv_namespaces": [
+    {
+      "binding": "PRICE_CACHE",
+      "id": "75a019380c5a4372b2164d2e1cc61d23"
+    }
+  ]
+}
