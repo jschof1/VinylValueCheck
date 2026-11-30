@@ -56,7 +56,7 @@ Digging for records on YouTube usually means copying titles into Discogs tab aft
 ## Install in 30 Seconds
 
 ### Option A: Download the Release ZIP (Recommended)
-1. Download `vinyl-value-check-extension-v2.1.0.zip` from the **[Latest Release](https://github.com/jschof1/VinylValueCheck/releases/latest)** and unzip it.
+1. Download `vinyl-value-check-extension-v2.2.0.zip` from the **[Latest Release](https://github.com/jschof1/VinylValueCheck/releases/latest)** and unzip it.
 2. Open `chrome://extensions` in Chrome (or Brave / Edge / Arc / Vivaldi).
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped folder.
@@ -78,9 +78,9 @@ Discogs enforces a strict **60 requests/minute** limit per authenticated user. V
 1. **Per-User Independent Quota via Edge-Signed OAuth**:
    - Our lightweight Cloudflare Worker signs OAuth 1.0a headers using our app secret in ~1ms and never calls Discogs on your behalf.
    - Your browser calls `api.discogs.com` directly from your own IP using your own OAuth token — avoiding shared-server `429` blocks and scaling cleanly across thousands of users.
-2. **Instant Batch Caching (Local + Shared Edge KV)**:
-   - Up to **3,000 tracks** are cached locally in `chrome.storage.local` (7-day TTL), deduplicated by both YouTube `videoId` and normalized `(artist, track)`.
-   - Previously looked-up YouTube video IDs are also batch-checked against a shared Cloudflare KV cache (24h TTL, personal fields stripped) so popular tracks hydrate in ~30ms with **0 Discogs API calls**.
+2. **Permanent Caching — Never Refetched (Local + Shared Edge KV)**:
+   - Once a track is matched and priced, it is saved **permanently** in your local `chrome.storage.local` (up to 15,000 tracks) AND contributed to the shared Cloudflare KV cache (personal fields like `inWantlist` stripped).
+   - Revisiting a giant playlist — or opening a playlist another digger already priced — hydrates all tracks in ~30ms with **0 Discogs API calls**. Want a fresh live check on a specific record? Click **↻ Refresh price** inside its popover anytime.
 3. **Two-Gear Adaptive Pacing**:
    - **Browse Burst (`300ms`)** when scrolling Home or Search so visible tracks pop in immediately.
    - **Playlist Cruise Control (`1,180ms` ≈ 50 req/min)** automatically engages on large playlist scans so tracks stream in continuously without hitting 60-second rate-limit walls. If a `429` cooldown ever triggers, the dock displays a calm countdown and resumes automatically.

@@ -578,6 +578,30 @@
       border-color: rgba(239, 68, 68, 0.35);
       color: #fecaca;
     }
+    .vvc-pop-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .vvc-refresh-link {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: #fbbf24;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 5px;
+    }
+    .vvc-refresh-link:hover {
+      background: rgba(245, 158, 11, 0.14);
+    }
   `;
 
   // ---------------------------------------------------------------------------
@@ -867,6 +891,11 @@
         <input class="vvc-search-input" name="q" type="text" value="${H.escapeHtml(data.query || badgeState.meta.title)}" placeholder="Wrong match? Refine query…" />
         <button class="vvc-btn" style="flex:0 0 auto;padding:6px 10px;" type="submit">Re-match</button>
       </form>
+
+      <div class="vvc-pop-foot">
+        <span>${data.checkedAt ? `Saved ${new Date(data.checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${data.sharedCache ? ' · shared cache' : ''}` : 'Saved locally'}</span>
+        <button class="vvc-refresh-link" type="button" data-action="refresh-price">↻ Refresh price</button>
+      </div>
     `;
 
     bindPopoverEvents(badgeState);
@@ -886,6 +915,36 @@
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         triggerLookup(badgeState, { priority: 0, force: true, detailed: true });
+      });
+    });
+
+    popoverEl.querySelectorAll('[data-action="refresh-price"]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const releaseId = badgeState.data?.releaseId;
+        if (!releaseId) {
+          triggerLookup(badgeState, { priority: 0, force: true, detailed: true });
+          return;
+        }
+        badgeState.enriching = true;
+        renderPopoverContent(badgeState);
+        const refreshed = await sendMsg({
+          type: 'VVC_ENRICH_RELEASE',
+          releaseId,
+          videoId: badgeState.meta.videoId,
+          title: badgeState.meta.title,
+          force: true,
+        });
+        badgeState.enriching = false;
+        if (refreshed && refreshed.status !== 'error') {
+          badgeState.status = 'done';
+          badgeState.data = refreshed;
+          syncBadgeData(badgeState.meta.videoId, refreshed);
+        }
+        if (activePopover?.badgeState === badgeState) {
+          renderPopoverContent(badgeState);
+          positionPopover(activePopover.anchorEl);
+        }
       });
     });
 

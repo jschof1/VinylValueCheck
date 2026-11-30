@@ -22,9 +22,8 @@ const SETTINGS_KEY = 'vvc_settings_v2';
 const CACHE_PREFIX = 'vvc_cache_v2:';
 const CACHE_INDEX_KEY = 'vvc_cache_index_v2';
 
-const MAX_CACHE_ENTRIES = 3000;
-const TTL_MATCHED_MS = 7 * 24 * 60 * 60 * 1000;   // 7 days
-const TTL_UNMATCHED_MS = 24 * 60 * 60 * 1000;     // 24 hours
+const MAX_CACHE_ENTRIES = 15000;
+const TTL_UNMATCHED_MS = 7 * 24 * 60 * 60 * 1000; // Retry unmatched after 7 days; matched prices persist until refreshed!
 
 function storageGet(keys) {
   return new Promise((resolve) => {
@@ -125,9 +124,12 @@ export function makeQueryCacheKey({ artist, track, currency }) {
 
 function isFreshEntry(entry) {
   if (!entry || !entry.checkedAt) return false;
+  // Matched releases persist permanently so playlists are never refetched unless the user clicks Refresh.
+  if (entry.status === 'priced' || entry.status === 'no_price') {
+    return true;
+  }
   const age = Date.now() - entry.checkedAt;
-  const ttl = entry.status === 'unmatched' ? TTL_UNMATCHED_MS : TTL_MATCHED_MS;
-  return age >= 0 && age <= ttl;
+  return age >= 0 && age <= TTL_UNMATCHED_MS;
 }
 
 export async function getCachedLookup(cacheKey) {

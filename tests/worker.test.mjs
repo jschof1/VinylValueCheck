@@ -226,3 +226,47 @@ test('Worker edge-signing endpoints sign OAuth 1.0a headers without outbound Dis
   assert.equal(dSign.url, 'https://api.discogs.com/marketplace/stats/4170?curr_abbr=GBP');
   assert.ok(dSign.authorization.includes('oauth_token="utok"'));
 });
+
+test('Shared KV cache persists matched tracks without expirationTtl and gives unmatched tracks a 7-day TTL', async () => {
+  const puts = [];
+  const kvEnv = {
+    ...TEST_ENV,
+    PRICE_CACHE: {
+      get: async () => null,
+      put: async (key, value, opts) => {
+        puts.push({ key, value: JSON.parse(value), opts });
+      },
+    },
+  };
+  const session = await sealJson({ oauthToken: 't', oauthTokenSecret: 's', username: 'jack' }, TEST_ENV.SESSION_SECRET);
+
+  const r1 = await handleRequest(
+    new Request('https://worker.example.dev/api/cache/put', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-VVC-Session': session },
+      body: JSON.stringify({
+        videoId: '67fU9DmKxsQ',
+        currency: 'GBP',
+        record: { status: 'priced', videoId: '67fU9DmKxsQ', releaseId: '4170', lowestPrice: { value: 51.68, currency: 'GBP' } },
+      }),
+    }),
+    kvEnv,
+  );
+  assert.equal(r1.status, 200);
+  assert.equal(puts[0].opts, undefined);
+
+  const r2 = await handleRequest(
+    new Request('https://worker.example.dev/api/cache/put', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-VVC-Session': session },
+      body: JSON.stringify({
+        videoId: 'bbbbbbbbbbb',
+        currency: 'GBP',
+        record: { status: 'unmatched', videoId: 'bbbbbbbbbbb' },
+      }),
+    }),
+    kvEnv,
+  );
+  assert.equal(r2.status, 200);
+  assert.equal(puts[1].opts?.expirationTtl, 7 * 24 * 60 * 60);
+});

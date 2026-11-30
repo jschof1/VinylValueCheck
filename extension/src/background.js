@@ -224,18 +224,26 @@ async function drainQueue() {
 
 async function fetchSharedBatchCache(videoIds, currency, workerUrl) {
   if (!workerUrl || !videoIds.length) return {};
-  try {
-    const res = await fetch(`${workerUrl}/api/cache/batch`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ currency, videoIds: videoIds.slice(0, 100) }),
-    });
-    if (!res.ok) return {};
-    const data = await res.json();
-    return data?.hits && typeof data.hits === 'object' ? data.hits : {};
-  } catch {
-    return {};
+  const unique = [...new Set(videoIds.filter(Boolean))];
+  const allHits = {};
+  for (let i = 0; i < unique.length; i += 100) {
+    const chunk = unique.slice(i, i + 100);
+    try {
+      const res = await fetch(`${workerUrl}/api/cache/batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currency, videoIds: chunk }),
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (data?.hits && typeof data.hits === 'object') {
+        Object.assign(allHits, data.hits);
+      }
+    } catch {
+      // Keep any hits collected from other chunks
+    }
   }
+  return allHits;
 }
 
 function contributeSharedCache(videoId, currency, record, settings) {

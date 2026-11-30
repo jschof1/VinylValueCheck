@@ -7,8 +7,8 @@ import { buildOAuthHeader } from './oauth.mjs';
 const DISCOGS_API = 'https://api.discogs.com';
 const USER_AGENT = 'VinylValueCheckWorker/2.0 (+https://github.com/jschof1/VinylValueCheck)';
 const OAUTH_COOKIE_NAME = 'vvc_oauth_tmp';
-const SHARED_TTL_PRICED_SEC = 24 * 60 * 60;    // 24h for priced releases
-const SHARED_TTL_UNMATCHED_SEC = 6 * 60 * 60;  // 6h for unmatched
+const SHARED_TTL_PRICED_SEC = null;              // Persist matched tracks in KV so playlists are never refetched
+const SHARED_TTL_UNMATCHED_SEC = 7 * 24 * 60 * 60; // Retry unmatched after 7 days
 
 // Fallback in-memory cache when running locally outside Cloudflare Workers (or without KV)
 const memoryCache = new Map();
@@ -188,7 +188,8 @@ async function sharedCacheGet(env, key) {
 async function sharedCachePut(env, key, data, ttlSeconds) {
   if (env?.PRICE_CACHE) {
     try {
-      await env.PRICE_CACHE.put(key, JSON.stringify(data), { expirationTtl: ttlSeconds });
+      const opts = Number.isFinite(ttlSeconds) && ttlSeconds > 0 ? { expirationTtl: ttlSeconds } : undefined;
+      await env.PRICE_CACHE.put(key, JSON.stringify(data), opts);
       return;
     } catch {
       // fall through
@@ -197,10 +198,11 @@ async function sharedCachePut(env, key, data, ttlSeconds) {
   if (typeof caches !== 'undefined' && caches?.default) {
     try {
       const req = new Request(`https://vvc-shared-cache.internal/${encodeURIComponent(key)}`);
+      const maxAge = Number.isFinite(ttlSeconds) && ttlSeconds > 0 ? ttlSeconds : 365 * 24 * 60 * 60;
       const res = new Response(JSON.stringify(data), {
         headers: {
           'Content-Type': 'application/json',
-          'Cache-Control': `public, max-age=${ttlSeconds}`,
+          'Cache-Control': `public, max-age=${maxAge}`,
         },
       });
       await caches.default.put(req, res);
@@ -209,10 +211,11 @@ async function sharedCachePut(env, key, data, ttlSeconds) {
       // fall through
     }
   }
-  if (memoryCache.size > 4000) {
+  if (memoryCache.size > 10000) {
     memoryCache.delete(memoryCache.keys().next().value);
   }
-  memoryCache.set(key, { data, expiresAt: Date.now() + ttlSeconds * 1000 });
+  const expiresAt = Number.isFinite(ttlSeconds) && ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : Infinity;
+  memoryCache.set(key, { data, expiresAt });
 }
 
 // ---------------------------------------------------------------------------

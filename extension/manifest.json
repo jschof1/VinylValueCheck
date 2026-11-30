@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Vinyl Value Check — Discogs Prices on YouTube",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Overlays live Discogs vinyl prices, VG+ estimates, rarity and Wantlist actions directly onto YouTube tracks and playlists.",
   "permissions": [
     "storage",
+    "unlimitedStorage",
     "identity"
   ],
   "host_permissions": [
