@@ -57,7 +57,7 @@ Digging for records on YouTube usually means copying titles into Discogs tab aft
 ## Install in 30 Seconds
 
 ### Option A: Download the Release ZIP (Recommended)
-1. Download `vinyl-value-check-extension-v2.3.0.zip` from the **[Latest Release](https://github.com/jschof1/VinylValueCheck/releases/latest)** and unzip it.
+1. Download `vinyl-value-check-extension-v2.3.1.zip` from the **[Latest Release](https://github.com/jschof1/VinylValueCheck/releases/latest)** and unzip it.
 2. Open `chrome://extensions` in Chrome (or Brave / Edge / Arc / Vivaldi).
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped folder.
@@ -119,7 +119,7 @@ VinylValueCheck/
 │   ├── pack-extension.mjs      # Builds clean Chrome Web Store ZIP in dist/
 │   ├── price-playlist.mjs      # CLI: price a YouTube playlist to TSV via yt-dlp + Discogs
 │   └── liked-youtube-to-discogs-wantlist.mjs  # CLI: match YouTube Liked Videos to Discogs Wantlist
-└── tests/                      # 29 zero-dependency Node unit tests (node --test)
+└── tests/                      # 32 zero-dependency Node unit tests (node --test)
 ```
 
 ---

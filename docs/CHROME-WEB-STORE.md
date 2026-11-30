@@ -6,7 +6,7 @@ Vinyl Value Check is packaged for the Chrome Web Store with **Manifest V3**, **z
 ```sh
 npm run extension:pack
 ```
-This outputs a clean, secret-free archive at `dist/vinyl-value-check-extension-v2.3.0.zip` (automatically excludes `local-config.json` and `.DS_Store`).
+This outputs a clean, secret-free archive at `dist/vinyl-value-check-extension-v2.3.1.zip` (automatically excludes `local-config.json` and `.DS_Store`).
 
 ## 2. Ready-to-Use Store Assets
 - **Store Icon (`128×128`)**: `extension/icons/icon128.png`

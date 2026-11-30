@@ -47,7 +47,7 @@
   let wantlistBatchState = { running: false, total: 0, done: 0, added: 0, failed: 0, message: '' };
 
   // ---------------------------------------------------------------------------
-  // Shadow DOM CSS — Clean Neo-Brutalist (Warm Paper #FAF8F3 + Marigold #FFA800 + Ink #111111)
+  // Shadow DOM CSS — Sleek Dark Charcoal + Marigold Accent (#FFA800), Crisp 1px Borders
   // ---------------------------------------------------------------------------
 
   const BADGE_SHADOW_CSS = `
@@ -65,25 +65,24 @@
       padding: 0 7px;
       box-sizing: border-box;
       border-radius: 999px;
-      border: 2px solid #111111;
-      background: var(--fill, #FAF8F3);
-      color: #111111;
+      border: 2px solid var(--ring, #6B7280);
+      background: #12141A;
+      color: #F9FAFB;
       font-size: 12px;
-      font-weight: 800;
-      letter-spacing: -0.025em;
+      font-weight: 700;
+      letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
       cursor: pointer;
       user-select: none;
-      box-shadow: 2px 2px 0 #111111;
-      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.12s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
     }
     .vvc-disc:hover {
-      transform: translate(-1px, -1px);
-      box-shadow: 3.5px 3.5px 0 #111111;
+      transform: scale(1.07);
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.7);
     }
     .vvc-disc:active {
-      transform: translate(1.5px, 1.5px);
-      box-shadow: 0.5px 0.5px 0 #111111;
+      transform: scale(0.97);
     }
     .vvc-disc.compact {
       min-width: 32px;
@@ -91,44 +90,45 @@
       padding: 0 5px;
       font-size: 10.5px;
       border-width: 1.75px;
-      box-shadow: 1.75px 1.75px 0 #111111;
     }
-    .vvc-disc.tier-bargain { --fill: #B8F2C8; }
-    .vvc-disc.tier-mid { --fill: #FFA800; }
-    .vvc-disc.tier-pricey { --fill: #FF7D3B; }
-    .vvc-disc.tier-grail { --fill: #FF6EA8; }
-    .vvc-disc.tier-none { --fill: #FAF8F3; color: #525252; }
+    .vvc-disc.tier-bargain { --ring: #34D399; }
+    .vvc-disc.tier-mid { --ring: #FFA800; }
+    .vvc-disc.tier-pricey { --ring: #F97316; }
+    .vvc-disc.tier-grail { --ring: #F472B6; }
+    .vvc-disc.tier-none { --ring: #525866; color: #9CA3AF; }
     .vvc-disc.state-idle {
       min-width: 30px;
       height: 30px;
       padding: 0 4px;
-      --fill: #FAF8F3;
-      opacity: 0.86;
+      --ring: rgba(255, 255, 255, 0.28);
+      background: rgba(18, 20, 26, 0.86);
+      opacity: 0.78;
     }
     .vvc-disc.state-idle:hover {
       opacity: 1;
-      --fill: #FFA800;
+      --ring: #FFA800;
+      background: #12141A;
     }
     .vvc-disc.state-loading {
-      --fill: #FAF8F3;
+      --ring: rgba(255, 255, 255, 0.25);
     }
     .vvc-disc.state-queued {
-      --fill: #FFF1CC;
-      color: #111111;
+      --ring: rgba(255, 168, 0, 0.6);
+      color: #FFD166;
       font-size: 11px;
       animation: vvc-pulse 1.6s ease-in-out infinite;
     }
     @keyframes vvc-pulse {
-      0%, 100% { opacity: 0.78; }
+      0%, 100% { opacity: 0.72; }
       50% { opacity: 1; }
     }
     .vvc-disc.state-error {
-      --fill: #FFC9C9;
-      color: #111111;
+      --ring: #F87171;
+      color: #FCA5A5;
     }
     .vvc-disc.state-auth {
-      --fill: #FFA800;
-      color: #111111;
+      --ring: #FFA800;
+      color: #FFD166;
     }
     .vvc-disc.hidden {
       display: none;
@@ -137,24 +137,24 @@
       width: 15px;
       height: 15px;
       border-radius: 50%;
-      border: 2.25px solid rgba(17,17,17,0.18);
-      border-top-color: #111111;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      border-top-color: #FFA800;
       animation: vvc-spin 0.75s linear infinite;
     }
     .vvc-eyes-glyph {
-      width: 18px;
-      height: 18px;
+      width: 17px;
+      height: 17px;
       display: block;
     }
     .vvc-want-dot {
       position: absolute;
-      top: -3px;
-      right: -3px;
-      width: 11px;
-      height: 11px;
+      top: -2px;
+      right: -2px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
-      background: #FF6EA8;
-      border: 1.75px solid #111111;
+      background: #F472B6;
+      border: 1.5px solid #12141A;
     }
     @keyframes vvc-spin {
       to { transform: rotate(360deg); }
@@ -172,18 +172,18 @@
       gap: 10px;
       padding: 6px 12px 6px 7px;
       border-radius: 999px;
-      background: #FAF8F3;
-      border: 2px solid #111111;
-      color: #111111;
+      background: #14171F;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #F3F4F6;
       font-size: 13px;
       cursor: pointer;
-      box-shadow: 3px 3px 0 #111111;
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
+      transition: border-color 0.14s ease, background 0.14s ease;
       max-width: 100%;
     }
     .vvc-watch-bar:hover {
-      transform: translate(-1px, -1px);
-      box-shadow: 4px 4px 0 #111111;
+      border-color: rgba(255, 168, 0, 0.5);
+      background: #1A1E28;
     }
     .vvc-watch-disc {
       display: inline-flex;
@@ -194,19 +194,19 @@
       padding: 0 7px;
       box-sizing: border-box;
       border-radius: 999px;
-      border: 2px solid #111111;
-      background: var(--fill, #FFFFFF);
-      color: #111111;
-      font-weight: 800;
+      border: 2px solid var(--ring, #6B7280);
+      background: #111318;
+      color: #F9FAFB;
+      font-weight: 700;
       font-size: 12.5px;
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
     }
-    .vvc-watch-disc.tier-bargain { --fill: #B8F2C8; }
-    .vvc-watch-disc.tier-mid { --fill: #FFA800; }
-    .vvc-watch-disc.tier-pricey { --fill: #FF7D3B; }
-    .vvc-watch-disc.tier-grail { --fill: #FF6EA8; }
-    .vvc-watch-disc.tier-none { --fill: #FFFFFF; }
+    .vvc-watch-disc.tier-bargain { --ring: #34D399; }
+    .vvc-watch-disc.tier-mid { --ring: #FFA800; }
+    .vvc-watch-disc.tier-pricey { --ring: #F97316; }
+    .vvc-watch-disc.tier-grail { --ring: #F472B6; }
+    .vvc-watch-disc.tier-none { --ring: #525866; }
     .vvc-watch-meta {
       display: flex;
       flex-direction: column;
@@ -214,8 +214,8 @@
       min-width: 0;
     }
     .vvc-watch-headline {
-      font-weight: 800;
-      color: #111111;
+      font-weight: 600;
+      color: #F9FAFB;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -223,8 +223,7 @@
     }
     .vvc-watch-sub {
       font-size: 11.5px;
-      font-weight: 600;
-      color: #525252;
+      color: #9CA3AF;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -238,32 +237,33 @@
     }
     .vvc-pill-btn {
       appearance: none;
-      border: 2px solid #111111;
-      background: #FFFFFF;
-      color: #111111;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #202430;
+      color: #F3F4F6;
       font-size: 11.5px;
-      font-weight: 800;
-      padding: 4px 10px;
+      font-weight: 600;
+      padding: 5px 10px;
       border-radius: 999px;
       cursor: pointer;
       text-decoration: none;
       white-space: nowrap;
-      box-shadow: 1.5px 1.5px 0 #111111;
-      transition: transform 0.08s ease, background 0.1s ease;
+      transition: background 0.12s ease, border-color 0.12s ease;
     }
     .vvc-pill-btn:hover {
-      background: #FFA800;
+      background: #2A3040;
+      border-color: rgba(255, 255, 255, 0.28);
     }
     .vvc-pill-btn.active {
-      background: #FF6EA8;
-      color: #111111;
+      background: rgba(244, 114, 182, 0.18);
+      border-color: rgba(244, 114, 182, 0.55);
+      color: #FBCFE8;
     }
     .vvc-spinner {
       width: 15px;
       height: 15px;
       border-radius: 50%;
-      border: 2.25px solid rgba(17,17,17,0.2);
-      border-top-color: #111111;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-top-color: #FFA800;
       animation: vvc-spin 0.75s linear infinite;
     }
     @keyframes vvc-spin {
@@ -282,16 +282,16 @@
       max-width: calc(100vw - 24px);
       max-height: calc(100vh - 24px);
       overflow-y: auto;
-      background: #FAF8F3;
-      color: #111111;
-      border: 2px solid #111111;
+      background: #12151C;
+      color: #F3F4F6;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 12px;
-      box-shadow: 4px 4px 0 #111111;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(0, 0, 0, 0.35);
       padding: 14px;
       box-sizing: border-box;
       pointer-events: auto;
       font-size: 13px;
-      line-height: 1.38;
+      line-height: 1.4;
       z-index: 2147483647;
     }
     .vvc-pop-top {
@@ -304,23 +304,23 @@
       height: 58px;
       border-radius: 8px;
       object-fit: cover;
-      background: #FFFFFF;
-      border: 2px solid #111111;
+      background: #1B1F2A;
+      border: 1px solid rgba(255, 255, 255, 0.1);
       flex-shrink: 0;
     }
     .vvc-cover-placeholder {
       width: 58px;
       height: 58px;
       border-radius: 8px;
-      background: #FFA800;
-      border: 2px solid #111111;
+      background: #1B1F2A;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #111111;
-      font-size: 12px;
-      font-weight: 800;
+      color: #9CA3AF;
+      font-size: 11px;
+      font-weight: 700;
     }
     .vvc-head-text {
       flex: 1;
@@ -328,9 +328,9 @@
     }
     .vvc-title {
       font-size: 14px;
-      font-weight: 800;
-      color: #111111;
-      margin: 0 0 4px 0;
+      font-weight: 700;
+      color: #F9FAFB;
+      margin: 0 0 5px 0;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -341,30 +341,40 @@
       flex-wrap: wrap;
       gap: 4px;
       font-size: 11px;
-      color: #525252;
+      color: #9CA3AF;
     }
     .vvc-chip {
       display: inline-flex;
       align-items: center;
-      padding: 1.5px 7px;
+      padding: 2px 7px;
       border-radius: 999px;
-      background: #FFFFFF;
-      border: 1.5px solid #111111;
-      color: #111111;
+      background: #1D212D;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #D1D5DB;
       font-size: 10.5px;
-      font-weight: 700;
+      font-weight: 500;
     }
     .vvc-chip.conf-exact,
-    .vvc-chip.conf-high { background: #B8F2C8; }
-    .vvc-chip.conf-medium { background: #FFA800; }
-    .vvc-chip.conf-low { background: #EFECE3; }
+    .vvc-chip.conf-high {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.3);
+      color: #6EE7B7;
+    }
+    .vvc-chip.conf-medium {
+      background: rgba(255, 168, 0, 0.14);
+      border-color: rgba(255, 168, 0, 0.35);
+      color: #FFD166;
+    }
+    .vvc-chip.conf-low {
+      background: #1D212D;
+      color: #9CA3AF;
+    }
     .vvc-close {
       appearance: none;
-      background: #FFFFFF;
-      border: 1.5px solid #111111;
-      color: #111111;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #9CA3AF;
       font-size: 16px;
-      font-weight: 800;
       line-height: 1;
       width: 24px;
       height: 24px;
@@ -373,15 +383,15 @@
       flex-shrink: 0;
     }
     .vvc-close:hover {
-      background: #FFA800;
+      background: #232836;
+      color: #F9FAFB;
     }
     .vvc-matched-track {
       margin-top: 8px;
       font-size: 11.5px;
-      font-weight: 600;
-      color: #333333;
-      background: #FFFFFF;
-      border: 1.5px solid #111111;
+      color: #9CA3AF;
+      background: #181C26;
+      border: 1px solid rgba(255, 255, 255, 0.07);
       padding: 5px 8px;
       border-radius: 7px;
       overflow: hidden;
@@ -395,34 +405,32 @@
       margin-top: 10px;
     }
     .vvc-price-box {
-      background: #FFFFFF;
-      border: 2px solid #111111;
+      background: #181C26;
+      border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 9px;
-      box-shadow: 2px 2px 0 #111111;
-      padding: 8px 10px;
+      padding: 9px 10px;
     }
     .vvc-price-label {
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #525252;
-      margin-bottom: 2px;
+      color: #8B92A5;
+      margin-bottom: 3px;
     }
     .vvc-price-val {
-      font-size: 19px;
-      font-weight: 900;
-      color: #111111;
+      font-size: 18px;
+      font-weight: 800;
+      color: #F9FAFB;
       font-variant-numeric: tabular-nums;
     }
-    .vvc-price-val.tier-bargain { color: #15803D; }
-    .vvc-price-val.tier-mid { color: #B45309; }
-    .vvc-price-val.tier-pricey { color: #C2410C; }
-    .vvc-price-val.tier-grail { color: #BE185D; }
+    .vvc-price-val.tier-bargain { color: #34D399; }
+    .vvc-price-val.tier-mid { color: #FFB833; }
+    .vvc-price-val.tier-pricey { color: #FB923C; }
+    .vvc-price-val.tier-grail { color: #F472B6; }
     .vvc-price-sub {
       font-size: 11px;
-      font-weight: 600;
-      color: #525252;
+      color: #8B92A5;
       margin-top: 2px;
     }
     .vvc-cond-grid {
@@ -432,21 +440,21 @@
       margin-top: 8px;
     }
     .vvc-cond-cell {
-      background: #FFFFFF;
-      border: 1.5px solid #111111;
+      background: #181C26;
+      border: 1px solid rgba(255, 255, 255, 0.07);
       border-radius: 7px;
-      padding: 4px 5px;
+      padding: 5px 5px;
       text-align: center;
     }
     .vvc-cond-grade {
       font-size: 10px;
-      color: #525252;
-      font-weight: 800;
+      color: #8B92A5;
+      font-weight: 600;
     }
     .vvc-cond-amt {
       font-size: 11.5px;
-      font-weight: 800;
-      color: #111111;
+      font-weight: 700;
+      color: #E5E7EB;
       font-variant-numeric: tabular-nums;
     }
     .vvc-community {
@@ -456,11 +464,10 @@
       margin-top: 8px;
       padding: 6px 9px;
       border-radius: 7px;
-      background: #FFFFFF;
-      border: 1.5px solid #111111;
+      background: #181C26;
+      border: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 11.5px;
-      font-weight: 600;
-      color: #111111;
+      color: #D1D5DB;
     }
     .vvc-actions {
       display: flex;
@@ -475,33 +482,32 @@
       gap: 4px;
       padding: 7px 9px;
       border-radius: 8px;
-      border: 2px solid #111111;
-      background: #FFFFFF;
-      color: #111111;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #202430;
+      color: #F3F4F6;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 600;
       cursor: pointer;
       text-decoration: none;
-      box-shadow: 2px 2px 0 #111111;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+      transition: background 0.12s ease, border-color 0.12s ease;
     }
     .vvc-btn:hover {
-      background: #F1EDE2;
-    }
-    .vvc-btn:active {
-      transform: translate(1.5px, 1.5px);
-      box-shadow: 0.5px 0.5px 0 #111111;
+      background: #2A3040;
+      border-color: rgba(255, 255, 255, 0.24);
     }
     .vvc-btn.primary {
       background: #FFA800;
-      color: #111111;
+      border-color: #FFA800;
+      color: #111318;
+      font-weight: 700;
     }
     .vvc-btn.primary:hover {
-      background: #FF9900;
+      background: #FFB627;
     }
     .vvc-btn.want-on {
-      background: #FF6EA8;
-      color: #111111;
+      background: rgba(244, 114, 182, 0.16);
+      border-color: rgba(244, 114, 182, 0.5);
+      color: #FBCFE8;
     }
     .vvc-btn:disabled {
       opacity: 0.55;
@@ -511,10 +517,10 @@
       margin-top: 10px;
       margin-bottom: 5px;
       font-size: 10.5px;
-      font-weight: 800;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #525252;
+      color: #8B92A5;
     }
     .vvc-candidates {
       display: flex;
@@ -530,19 +536,21 @@
       text-align: left;
       padding: 6px 8px;
       border-radius: 7px;
-      border: 1.5px solid #111111;
-      background: #FFFFFF;
-      color: #111111;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #181C26;
+      color: #E5E7EB;
       font-size: 11.5px;
-      font-weight: 600;
       cursor: pointer;
     }
     .vvc-cand-btn:hover {
-      background: #FFF1CC;
+      background: #222736;
+      border-color: rgba(255, 255, 255, 0.16);
     }
     .vvc-cand-btn.selected {
-      background: #FFA800;
-      font-weight: 800;
+      background: rgba(255, 168, 0, 0.15);
+      border-color: rgba(255, 168, 0, 0.5);
+      color: #FFF4D4;
+      font-weight: 600;
     }
     .vvc-cand-title {
       flex: 1;
@@ -553,7 +561,7 @@
     }
     .vvc-cand-meta {
       font-size: 10.5px;
-      color: #444444;
+      color: #8B92A5;
       white-space: nowrap;
     }
     .vvc-search-form {
@@ -566,28 +574,28 @@
       min-width: 0;
       padding: 6px 8px;
       border-radius: 7px;
-      border: 2px solid #111111;
-      background: #FFFFFF;
-      color: #111111;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0D0F14;
+      color: #F3F4F6;
       font-size: 12px;
-      font-weight: 600;
       outline: none;
     }
     .vvc-search-input:focus {
-      box-shadow: 2px 2px 0 #111111;
+      border-color: #FFA800;
     }
     .vvc-notice {
       margin-top: 8px;
       padding: 8px 10px;
       border-radius: 7px;
-      background: #FFF1CC;
-      border: 2px solid #111111;
-      color: #111111;
+      background: rgba(255, 168, 0, 0.12);
+      border: 1px solid rgba(255, 168, 0, 0.35);
+      color: #FFD166;
       font-size: 12px;
-      font-weight: 600;
     }
     .vvc-notice.err {
-      background: #FFC9C9;
+      background: rgba(248, 113, 113, 0.14);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #FCA5A5;
     }
     .vvc-pop-foot {
       display: flex;
@@ -595,24 +603,24 @@
       justify-content: space-between;
       margin-top: 10px;
       padding-top: 8px;
-      border-top: 1.5px solid rgba(17,17,17,0.16);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
       font-size: 11px;
-      font-weight: 600;
-      color: #525252;
+      color: #8B92A5;
     }
     .vvc-refresh-link {
       appearance: none;
-      background: #FFFFFF;
-      border: 1.5px solid #111111;
-      color: #111111;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #FFA800;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 600;
       cursor: pointer;
       padding: 2px 7px;
       border-radius: 6px;
     }
     .vvc-refresh-link:hover {
-      background: #FFA800;
+      background: rgba(255, 168, 0, 0.14);
+      border-color: rgba(255, 168, 0, 0.4);
     }
   `;
 
@@ -872,7 +880,7 @@
       ${(Number.isFinite(data.have) || Number.isFinite(data.want)) ? `
         <div class="vvc-community">
           <span><strong>Have</strong> ${haveText} &nbsp;·&nbsp; <strong>Want</strong> ${wantText}</span>
-          <span style="color:#525252;font-size:11px;font-weight:700;">${H.escapeHtml(ratio)}</span>
+          <span style="color:#8B92A5;font-size:11px;font-weight:500;">${H.escapeHtml(ratio)}</span>
         </div>
       ` : ''}
 
@@ -1735,16 +1743,17 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
     .vvc-pl-bar {
-      background: #FAF8F3;
-      color: #111111;
-      border: 2px solid #111111;
+      background: rgba(18, 21, 28, 0.96);
+      backdrop-filter: blur(12px);
+      color: #F3F4F6;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 12px;
-      box-shadow: 4px 4px 0 #111111;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
       padding: 11px 12px;
-      width: 348px;
+      width: 344px;
       max-width: calc(100vw - 32px);
       font-size: 12px;
-      line-height: 1.35;
+      line-height: 1.38;
     }
     .vvc-pl-bar.mini {
       width: auto;
@@ -1766,50 +1775,46 @@
       display: flex;
       align-items: center;
       gap: 7px;
-      font-weight: 800;
-      font-size: 13px;
-      color: #111111;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #F9FAFB;
     }
     .vvc-pl-dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #22C55E;
-      border: 1.5px solid #111111;
+      background: #34D399;
       flex-shrink: 0;
     }
     .vvc-pl-dot.busy { background: #FFA800; animation: vvc-blink 1.2s ease-in-out infinite; }
-    .vvc-pl-dot.cool { background: #FF7D3B; }
-    @keyframes vvc-blink { 0%,100%{opacity:.45} 50%{opacity:1} }
+    .vvc-pl-dot.cool { background: #F97316; }
+    @keyframes vvc-blink { 0%,100%{opacity:.4} 50%{opacity:1} }
     .vvc-pl-min-btn {
       appearance: none;
-      background: #FFFFFF;
-      border: 1.5px solid #111111;
-      color: #111111;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #9CA3AF;
       cursor: pointer;
       font-size: 14px;
-      font-weight: 800;
       line-height: 1;
       width: 24px;
       height: 24px;
       border-radius: 6px;
     }
-    .vvc-pl-min-btn:hover { background: #FFA800; }
+    .vvc-pl-min-btn:hover { background: #232836; color: #F9FAFB; }
     .vvc-pl-stats {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      color: #444444;
-      font-weight: 600;
+      color: #9CA3AF;
       font-variant-numeric: tabular-nums;
       margin-bottom: 7px;
     }
-    .vvc-pl-stats strong { color: #111111; font-weight: 800; }
+    .vvc-pl-stats strong { color: #F9FAFB; font-weight: 700; }
     .vvc-pl-progress {
-      height: 6px;
+      height: 4px;
       border-radius: 999px;
-      background: #FFFFFF;
-      border: 1.5px solid #111111;
+      background: rgba(255, 255, 255, 0.1);
       overflow: hidden;
       margin-bottom: 7px;
     }
@@ -1820,12 +1825,11 @@
     }
     .vvc-pl-status {
       font-size: 11px;
-      font-weight: 600;
-      color: #525252;
+      color: #8B92A5;
       margin-bottom: 8px;
     }
-    .vvc-pl-status.warn { color: #B45309; font-weight: 700; }
-    .vvc-pl-status.ok { color: #15803D; font-weight: 700; }
+    .vvc-pl-status.warn { color: #FFB833; }
+    .vvc-pl-status.ok { color: #34D399; }
     .vvc-pl-actions {
       display: flex;
       gap: 6px;
@@ -1834,28 +1838,32 @@
     .vvc-pl-btn {
       flex: 1;
       appearance: none;
-      border: 2px solid #111111;
-      background: #FFFFFF;
-      color: #111111;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #202430;
+      color: #F3F4F6;
       font-size: 11.5px;
-      font-weight: 800;
+      font-weight: 600;
       padding: 6px 8px;
       border-radius: 8px;
       cursor: pointer;
-      box-shadow: 2px 2px 0 #111111;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+      transition: background 0.12s ease, border-color 0.12s ease;
       white-space: nowrap;
     }
-    .vvc-pl-btn:hover { background: #F1EDE2; }
-    .vvc-pl-btn:active { transform: translate(1.5px, 1.5px); box-shadow: 0.5px 0.5px 0 #111111; }
+    .vvc-pl-btn:hover { background: #2A3040; border-color: rgba(255, 255, 255, 0.24); }
     .vvc-pl-btn.primary {
       background: #FFA800;
+      border-color: #FFA800;
+      color: #111318;
+      font-weight: 700;
     }
-    .vvc-pl-btn.primary:hover { background: #FF9900; }
+    .vvc-pl-btn.primary:hover { background: #FFB627; }
     .vvc-pl-btn.want {
-      background: #FF6EA8;
+      background: rgba(255, 168, 0, 0.14);
+      border-color: rgba(255, 168, 0, 0.45);
+      color: #FFD166;
+      font-weight: 700;
     }
-    .vvc-pl-btn.want:hover { background: #FF559A; }
+    .vvc-pl-btn.want:hover { background: rgba(255, 168, 0, 0.24); }
     .vvc-pl-btn:disabled { opacity: 0.55; cursor: default; }
     .vvc-pl-filters {
       display: flex;
@@ -1864,20 +1872,21 @@
     .vvc-pl-chip {
       flex: 1;
       appearance: none;
-      border: 1.5px solid #111111;
-      background: #FFFFFF;
-      color: #111111;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #1A1E28;
+      color: #9CA3AF;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 600;
       padding: 4px 5px;
       border-radius: 999px;
       cursor: pointer;
       text-align: center;
     }
-    .vvc-pl-chip:hover { background: #FFF1CC; }
+    .vvc-pl-chip:hover { background: #232836; color: #F3F4F6; }
     .vvc-pl-chip.active {
-      background: #111111;
-      color: #FAF8F3;
+      background: rgba(255, 168, 0, 0.16);
+      border-color: rgba(255, 168, 0, 0.55);
+      color: #FFD166;
     }
   `;
 
