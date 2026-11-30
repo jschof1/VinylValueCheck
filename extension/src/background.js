@@ -6,6 +6,7 @@ import { DiscogsClient, buildAuthHeader, hasUserAuth, normalizeWorkerUrl } from 
 import { lookupTrack, enrichReleaseRecord } from './lib/lookup.js';
 import { parseYouTubeTrack } from './lib/parser.js';
 import { selectPrimaryPrice } from './lib/pricing.js';
+import { fetchLatestRelease } from './lib/updates.js';
 import {
   clearLookupCache,
   getBatchCachedLookups,
@@ -75,7 +76,7 @@ const client = new DiscogsClient({
       secret: s.secret,
     };
   },
-  getQueueDepth: () => queue.length,
+  getQueueDepth: () => queue.length + (wantlistBatch.running ? Math.max(15, wantlistBatch.total - wantlistBatch.done) : 0),
   onRateUpdate: (rateState) => {
     const now = Date.now();
     if (now - lastBroadcastAt < 550 && rateState.pausedMs === 0) return;
@@ -700,11 +701,207 @@ async function handleTestCredentials(override = null) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Auto-Update Checker (GitHub Releases for unpacked installs; CWS auto-updates natively)
+// ---------------------------------------------------------------------------
+
+const UPDATE_ALARM_NAME = 'vvc_check_updates';
+const UPDATE_INFO_KEY = 'vvc_update_info_v1';
+let cachedUpdateInfo = null;
+
+async function getStoredUpdateInfo() {
+  if (cachedUpdateInfo) return cachedUpdateInfo;
+  return new Promise((resolve) => {
+    chrome.storage.local.get(UPDATE_INFO_KEY, (res) => {
+      cachedUpdateInfo = res?.[UPDATE_INFO_KEY] || null;
+      resolve(cachedUpdateInfo);
+    });
+  });
+}
+
+async function runUpdateCheck() {
+  const currentVersion = chrome.runtime?.getManifest?.()?.version || '2.3.0';
+  const info = await fetchLatestRelease(currentVersion);
+  cachedUpdateInfo = info;
+  chrome.storage.local.set({ [UPDATE_INFO_KEY]: info });
+  if (chrome.action?.setBadgeText) {
+    if (info.updateAvailable) {
+      chrome.action.setBadgeText({ text: 'NEW' });
+      chrome.action.setBadgeBackgroundColor({ color: '#FFA800' });
+    } else {
+      chrome.action.setBadgeText({ text: '' });
+    }
+  }
+  return info;
+}
+
+function scheduleUpdateAlarm() {
+  if (!chrome.alarms?.create) return;
+  chrome.alarms.create(UPDATE_ALARM_NAME, { periodInMinutes: 720 });
+}
+
+if (chrome.alarms?.onAlarm) {
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm?.name === UPDATE_ALARM_NAME) {
+      runUpdateCheck().catch(() => {});
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Batch Playlist Wantlist Engine (cruise-control paced, deduplicated by releaseId)
+// ---------------------------------------------------------------------------
+
+let wantlistBatch = {
+  running: false,
+  cancelRequested: false,
+  total: 0,
+  done: 0,
+  added: 0,
+  failed: 0,
+  lastError: '',
+};
+
+function broadcastWantlistBatch(extra = {}) {
+  broadcastToYouTubeTabs({
+    type: 'VVC_WANTLIST_BATCH_PROGRESS',
+    batch: {
+      running: wantlistBatch.running,
+      total: wantlistBatch.total,
+      done: wantlistBatch.done,
+      added: wantlistBatch.added,
+      failed: wantlistBatch.failed,
+      lastError: wantlistBatch.lastError,
+      ...extra,
+    },
+  });
+}
+
+async function handleBatchWantlist(req) {
+  if (wantlistBatch.running) {
+    return { ok: false, error: 'A batch Wantlist import is already running.' };
+  }
+
+  const settings = await getSettings();
+  const auth = buildAuthHeader(settings);
+  if (!hasUserAuth(auth.mode)) {
+    return { ok: false, error: 'Connect your Discogs account in the popup first.' };
+  }
+
+  let username = settings.oauthUsername || settings.username;
+  if (!username) {
+    try {
+      const identity = await client.getIdentity();
+      username = identity?.username || '';
+      if (username) {
+        cachedSettings = await saveSettings(
+          auth.mode === 'oauth' ? { oauthUsername: username } : { username },
+        );
+      }
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Could not verify Discogs username.' };
+    }
+  }
+  if (!username) {
+    return { ok: false, error: 'Could not determine your Discogs username.' };
+  }
+
+  // Deduplicate by releaseId while preserving all videoIds that map to each release
+  const rawItems = Array.isArray(req.items) ? req.items : [];
+  const byRelease = new Map();
+  for (const item of rawItems) {
+    const rid = String(item?.releaseId || '').trim();
+    if (!/^\d+$/.test(rid)) continue;
+    if (!byRelease.has(rid)) {
+      byRelease.set(rid, {
+        releaseId: rid,
+        title: String(item.title || '').trim(),
+        videoIds: [],
+      });
+    }
+    if (item.videoId) byRelease.get(rid).videoIds.push(item.videoId);
+  }
+
+  const uniqueReleases = [...byRelease.values()];
+  if (!uniqueReleases.length) {
+    return { ok: false, error: 'No matched tracks to add yet. Run Price All first.' };
+  }
+
+  const currency = settings.currency || 'GBP';
+  const playlistLabel = String(req.playlistTitle || 'YouTube playlist').trim().slice(0, 80);
+
+  wantlistBatch = {
+    running: true,
+    cancelRequested: false,
+    total: uniqueReleases.length,
+    done: 0,
+    added: 0,
+    failed: 0,
+    lastError: '',
+  };
+  broadcastWantlistBatch();
+
+  // Run asynchronously so the message returns immediately and streams progress smoothly
+  (async () => {
+    try {
+      for (const entry of uniqueReleases) {
+        if (wantlistBatch.cancelRequested) break;
+        try {
+          const note = `YouTube (${playlistLabel}): ${entry.title}`.slice(0, 255);
+          await client.addToWantlist(username, entry.releaseId, note);
+          wantlistBatch.added += 1;
+
+          // Persist inWantlist=true in local cache for every matching videoId
+          for (const vid of entry.videoIds) {
+            const cacheKey = makeCacheKey({ videoId: vid, currency });
+            const existing = await getCachedLookup(cacheKey);
+            if (existing && String(existing.releaseId) === entry.releaseId) {
+              await setCachedLookup(cacheKey, { ...existing, inWantlist: true });
+            }
+          }
+
+          wantlistBatch.done += 1;
+          broadcastWantlistBatch({ addedReleaseId: entry.releaseId, addedVideoIds: entry.videoIds });
+        } catch (err) {
+          wantlistBatch.failed += 1;
+          wantlistBatch.done += 1;
+          wantlistBatch.lastError = err?.message || 'Wantlist add failed';
+          broadcastWantlistBatch();
+          if (err?.code === 'UNAUTHORIZED') break;
+        }
+      }
+    } finally {
+      const wasCancelled = wantlistBatch.cancelRequested;
+      wantlistBatch.running = false;
+      wantlistBatch.cancelRequested = false;
+      broadcastWantlistBatch({ completed: true, cancelled: wasCancelled });
+    }
+  })();
+
+  return { ok: true, started: true, total: uniqueReleases.length };
+}
+
+function handleCancelBatchWantlist() {
+  if (wantlistBatch.running) {
+    wantlistBatch.cancelRequested = true;
+  }
+  return { ok: true };
+}
+
 chrome.runtime.onInstalled.addListener(() => {
   loadSettings().then((s) => {
     cachedSettings = s;
   });
+  scheduleUpdateAlarm();
+  runUpdateCheck().catch(() => {});
 });
+
+if (chrome.runtime.onStartup) {
+  chrome.runtime.onStartup.addListener(() => {
+    scheduleUpdateAlarm();
+    runUpdateCheck().catch(() => {});
+  });
+}
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message || !message.type) return false;
@@ -728,6 +925,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const settings = await getSettings();
         const auth = buildAuthHeader(settings);
         const cache = await getCacheStats();
+        const updateInfo = await getStoredUpdateInfo();
         return {
           settings,
           authMode: auth.mode,
@@ -736,8 +934,18 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           queueLength: queue.length,
           playlistQueueLength: getPlaylistQueueCount(),
           queuePaused,
+          updateInfo,
         };
       }
+
+      case 'VVC_CHECK_UPDATES':
+        return runUpdateCheck();
+
+      case 'VVC_BATCH_WANTLIST':
+        return handleBatchWantlist(message);
+
+      case 'VVC_CANCEL_BATCH_WANTLIST':
+        return handleCancelBatchWantlist();
 
       case 'VVC_SAVE_SETTINGS': {
         const prev = await getSettings();

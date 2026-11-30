@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="extension/icons/icon128.png" width="84" height="84" alt="Vinyl Value Check icon" />
+<img src="docs/brand/logo-512.png" width="92" height="92" alt="Vinyl Value Check icon" />
 
 # Vinyl Value Check
 
@@ -48,15 +48,16 @@ Digging for records on YouTube usually means copying titles into Discogs tab aft
 - **Playlist Crate Digger dock** (on `/playlist` pages & Liked Videos):
   - Shows live progress (`checked / total`), playlist **Total / Top / Low** value, and remaining Discogs API quota
   - **Price All** steadily scans huge 500+ track playlists in background cruise control without breaking rate limits
+  - **Batch `+ Wantlist`** adds all matched releases in the playlist (or only your active price filter like `≤£15`) straight to your Discogs Wantlist — deduplicated by release ID and rate-limit paced
   - **1-click Price Tier Filters** (`All`, `≤£15`, `£15–45`, `£45+`) dim non-matching rows so you can spot cheap crates or rarities instantly
-- **1-Click Discogs Sign-In (OAuth 1.0a)**: No developer portal or token copy-pasting required. Every user signs into their own free Discogs account and gets their own independent **60 req/min** API quota.
+- **1-Click Discogs Sign-In (OAuth 1.0a)** & **Auto-Update Checks**: No developer portal or token copy-pasting required. Chrome Web Store builds auto-update silently; GitHub unpacked installs check for new releases automatically via `chrome.alarms` and show a `NEW` badge + download link in the popup.
 
 ---
 
 ## Install in 30 Seconds
 
 ### Option A: Download the Release ZIP (Recommended)
-1. Download `vinyl-value-check-extension-v2.2.0.zip` from the **[Latest Release](https://github.com/jschof1/VinylValueCheck/releases/latest)** and unzip it.
+1. Download `vinyl-value-check-extension-v2.3.0.zip` from the **[Latest Release](https://github.com/jschof1/VinylValueCheck/releases/latest)** and unzip it.
 2. Open `chrome://extensions` in Chrome (or Brave / Edge / Arc / Vivaldi).
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped folder.

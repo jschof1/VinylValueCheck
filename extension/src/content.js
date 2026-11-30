@@ -44,9 +44,10 @@
   let playlistBarHost = null;
   let playlistBarEl = null;
   let cooldownTickTimer = null;
+  let wantlistBatchState = { running: false, total: 0, done: 0, added: 0, failed: 0, message: '' };
 
   // ---------------------------------------------------------------------------
-  // Shadow DOM CSS
+  // Shadow DOM CSS — Clean Neo-Brutalist (Warm Paper #FAF8F3 + Marigold #FFA800 + Ink #111111)
   // ---------------------------------------------------------------------------
 
   const BADGE_SHADOW_CSS = `
@@ -64,26 +65,25 @@
       padding: 0 7px;
       box-sizing: border-box;
       border-radius: 999px;
-      border: 2px solid var(--ring, #64748b);
-      background:
-        radial-gradient(circle at 30% 25%, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.03) 34%, transparent 62%),
-        repeating-radial-gradient(circle at center, #14171f 0px, #14171f 2px, #0b0d12 3px, #0b0d12 5px);
-      color: #f8fafc;
+      border: 2px solid #111111;
+      background: var(--fill, #FAF8F3);
+      color: #111111;
       font-size: 12px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+      font-weight: 800;
+      letter-spacing: -0.025em;
       font-variant-numeric: tabular-nums;
       cursor: pointer;
       user-select: none;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255,255,255,0.08);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+      box-shadow: 2px 2px 0 #111111;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.12s ease;
     }
     .vvc-disc:hover {
-      transform: scale(1.09);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72), 0 0 0 2px rgba(255,255,255,0.18);
+      transform: translate(-1px, -1px);
+      box-shadow: 3.5px 3.5px 0 #111111;
     }
     .vvc-disc:active {
-      transform: scale(0.98);
+      transform: translate(1.5px, 1.5px);
+      box-shadow: 0.5px 0.5px 0 #111111;
     }
     .vvc-disc.compact {
       min-width: 32px;
@@ -91,58 +91,59 @@
       padding: 0 5px;
       font-size: 10.5px;
       border-width: 1.75px;
+      box-shadow: 1.75px 1.75px 0 #111111;
     }
-    .vvc-disc.tier-bargain { --ring: #22c55e; }
-    .vvc-disc.tier-mid { --ring: #f59e0b; }
-    .vvc-disc.tier-pricey { --ring: #f97316; }
-    .vvc-disc.tier-grail { --ring: #ec4899; }
-    .vvc-disc.tier-none { --ring: #64748b; color: #cbd5e1; }
+    .vvc-disc.tier-bargain { --fill: #B8F2C8; }
+    .vvc-disc.tier-mid { --fill: #FFA800; }
+    .vvc-disc.tier-pricey { --fill: #FF7D3B; }
+    .vvc-disc.tier-grail { --fill: #FF6EA8; }
+    .vvc-disc.tier-none { --fill: #FAF8F3; color: #525252; }
     .vvc-disc.state-idle {
-      min-width: 28px;
-      height: 28px;
-      padding: 0;
-      --ring: rgba(148, 163, 184, 0.65);
-      opacity: 0.72;
+      min-width: 30px;
+      height: 30px;
+      padding: 0 4px;
+      --fill: #FAF8F3;
+      opacity: 0.86;
     }
     .vvc-disc.state-idle:hover {
       opacity: 1;
-      --ring: #f59e0b;
+      --fill: #FFA800;
     }
     .vvc-disc.state-loading {
-      --ring: rgba(148, 163, 184, 0.5);
+      --fill: #FAF8F3;
     }
     .vvc-disc.state-queued {
-      --ring: rgba(245, 158, 11, 0.55);
-      color: #fde68a;
+      --fill: #FFF1CC;
+      color: #111111;
       font-size: 11px;
-      animation: vvc-pulse 1.8s ease-in-out infinite;
+      animation: vvc-pulse 1.6s ease-in-out infinite;
     }
     @keyframes vvc-pulse {
-      0%, 100% { opacity: 0.72; }
+      0%, 100% { opacity: 0.78; }
       50% { opacity: 1; }
     }
     .vvc-disc.state-error {
-      --ring: #ef4444;
-      color: #fca5a5;
+      --fill: #FFC9C9;
+      color: #111111;
     }
     .vvc-disc.state-auth {
-      --ring: #f59e0b;
-      color: #fde68a;
+      --fill: #FFA800;
+      color: #111111;
     }
     .vvc-disc.hidden {
       display: none;
     }
     .vvc-spinner {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.18);
-      border-top-color: #f59e0b;
-      animation: vvc-spin 0.8s linear infinite;
+      border: 2.25px solid rgba(17,17,17,0.18);
+      border-top-color: #111111;
+      animation: vvc-spin 0.75s linear infinite;
     }
-    .vvc-vinyl-glyph {
-      width: 14px;
-      height: 14px;
+    .vvc-eyes-glyph {
+      width: 18px;
+      height: 18px;
       display: block;
     }
     .vvc-want-dot {
@@ -152,9 +153,8 @@
       width: 11px;
       height: 11px;
       border-radius: 50%;
-      background: #ec4899;
-      border: 1.5px solid #0b0d12;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+      background: #FF6EA8;
+      border: 1.75px solid #111111;
     }
     @keyframes vvc-spin {
       to { transform: rotate(360deg); }
@@ -172,18 +172,18 @@
       gap: 10px;
       padding: 6px 12px 6px 7px;
       border-radius: 999px;
-      background: #12151d;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #f8fafc;
+      background: #FAF8F3;
+      border: 2px solid #111111;
+      color: #111111;
       font-size: 13px;
       cursor: pointer;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
-      transition: border-color 0.15s ease, background 0.15s ease;
+      box-shadow: 3px 3px 0 #111111;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
       max-width: 100%;
     }
     .vvc-watch-bar:hover {
-      border-color: rgba(255, 255, 255, 0.28);
-      background: #181c27;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 #111111;
     }
     .vvc-watch-disc {
       display: inline-flex;
@@ -194,21 +194,19 @@
       padding: 0 7px;
       box-sizing: border-box;
       border-radius: 999px;
-      border: 2px solid var(--ring, #64748b);
-      background:
-        radial-gradient(circle at 30% 25%, rgba(255,255,255,0.14) 0%, transparent 55%),
-        repeating-radial-gradient(circle at center, #161a24 0px, #161a24 2px, #0b0d12 3px, #0b0d12 5px);
-      color: #ffffff;
-      font-weight: 700;
+      border: 2px solid #111111;
+      background: var(--fill, #FFFFFF);
+      color: #111111;
+      font-weight: 800;
       font-size: 12.5px;
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
     }
-    .vvc-watch-disc.tier-bargain { --ring: #22c55e; }
-    .vvc-watch-disc.tier-mid { --ring: #f59e0b; }
-    .vvc-watch-disc.tier-pricey { --ring: #f97316; }
-    .vvc-watch-disc.tier-grail { --ring: #ec4899; }
-    .vvc-watch-disc.tier-none { --ring: #64748b; }
+    .vvc-watch-disc.tier-bargain { --fill: #B8F2C8; }
+    .vvc-watch-disc.tier-mid { --fill: #FFA800; }
+    .vvc-watch-disc.tier-pricey { --fill: #FF7D3B; }
+    .vvc-watch-disc.tier-grail { --fill: #FF6EA8; }
+    .vvc-watch-disc.tier-none { --fill: #FFFFFF; }
     .vvc-watch-meta {
       display: flex;
       flex-direction: column;
@@ -216,8 +214,8 @@
       min-width: 0;
     }
     .vvc-watch-headline {
-      font-weight: 600;
-      color: #f8fafc;
+      font-weight: 800;
+      color: #111111;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -225,7 +223,8 @@
     }
     .vvc-watch-sub {
       font-size: 11.5px;
-      color: #94a3b8;
+      font-weight: 600;
+      color: #525252;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -239,34 +238,33 @@
     }
     .vvc-pill-btn {
       appearance: none;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.06);
-      color: #e2e8f0;
+      border: 2px solid #111111;
+      background: #FFFFFF;
+      color: #111111;
       font-size: 11.5px;
-      font-weight: 600;
-      padding: 5px 10px;
+      font-weight: 800;
+      padding: 4px 10px;
       border-radius: 999px;
       cursor: pointer;
       text-decoration: none;
       white-space: nowrap;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      box-shadow: 1.5px 1.5px 0 #111111;
+      transition: transform 0.08s ease, background 0.1s ease;
     }
     .vvc-pill-btn:hover {
-      background: rgba(255,255,255,0.14);
-      border-color: rgba(255,255,255,0.28);
+      background: #FFA800;
     }
     .vvc-pill-btn.active {
-      background: rgba(236, 72, 153, 0.22);
-      border-color: rgba(236, 72, 153, 0.6);
-      color: #fbcfe8;
+      background: #FF6EA8;
+      color: #111111;
     }
     .vvc-spinner {
       width: 15px;
       height: 15px;
       border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.18);
-      border-top-color: #f59e0b;
-      animation: vvc-spin 0.8s linear infinite;
+      border: 2.25px solid rgba(17,17,17,0.2);
+      border-top-color: #111111;
+      animation: vvc-spin 0.75s linear infinite;
     }
     @keyframes vvc-spin {
       to { transform: rotate(360deg); }
@@ -284,45 +282,45 @@
       max-width: calc(100vw - 24px);
       max-height: calc(100vh - 24px);
       overflow-y: auto;
-      background: #10131a;
-      color: #f1f5f9;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 14px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(0, 0, 0, 0.4);
+      background: #FAF8F3;
+      color: #111111;
+      border: 2px solid #111111;
+      border-radius: 12px;
+      box-shadow: 4px 4px 0 #111111;
       padding: 14px;
       box-sizing: border-box;
       pointer-events: auto;
       font-size: 13px;
-      line-height: 1.4;
+      line-height: 1.38;
       z-index: 2147483647;
     }
     .vvc-pop-top {
       display: flex;
-      gap: 12px;
+      gap: 11px;
       align-items: flex-start;
     }
     .vvc-cover {
-      width: 60px;
-      height: 60px;
+      width: 58px;
+      height: 58px;
       border-radius: 8px;
       object-fit: cover;
-      background: #1e2433;
-      border: 1px solid rgba(255,255,255,0.08);
+      background: #FFFFFF;
+      border: 2px solid #111111;
       flex-shrink: 0;
     }
     .vvc-cover-placeholder {
-      width: 60px;
-      height: 60px;
+      width: 58px;
+      height: 58px;
       border-radius: 8px;
-      background: repeating-radial-gradient(circle at center, #1b2030 0px, #1b2030 3px, #111520 4px, #111520 7px);
-      border: 1px solid rgba(255,255,255,0.1);
+      background: #FFA800;
+      border: 2px solid #111111;
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #64748b;
-      font-size: 11px;
-      font-weight: 700;
+      color: #111111;
+      font-size: 12px;
+      font-weight: 800;
     }
     .vvc-head-text {
       flex: 1;
@@ -330,8 +328,8 @@
     }
     .vvc-title {
       font-size: 14px;
-      font-weight: 700;
-      color: #ffffff;
+      font-weight: 800;
+      color: #111111;
       margin: 0 0 4px 0;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -341,44 +339,49 @@
     .vvc-meta-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
-      font-size: 11.5px;
-      color: #94a3b8;
+      gap: 4px;
+      font-size: 11px;
+      color: #525252;
     }
     .vvc-chip {
       display: inline-flex;
       align-items: center;
-      padding: 2px 7px;
+      padding: 1.5px 7px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.07);
-      color: #cbd5e1;
-      font-size: 11px;
-      font-weight: 500;
+      background: #FFFFFF;
+      border: 1.5px solid #111111;
+      color: #111111;
+      font-size: 10.5px;
+      font-weight: 700;
     }
-    .vvc-chip.conf-exact { background: rgba(34, 197, 94, 0.16); color: #86efac; }
-    .vvc-chip.conf-high { background: rgba(34, 197, 94, 0.14); color: #86efac; }
-    .vvc-chip.conf-medium { background: rgba(245, 158, 11, 0.16); color: #fde68a; }
-    .vvc-chip.conf-low { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .vvc-chip.conf-exact,
+    .vvc-chip.conf-high { background: #B8F2C8; }
+    .vvc-chip.conf-medium { background: #FFA800; }
+    .vvc-chip.conf-low { background: #EFECE3; }
     .vvc-close {
       appearance: none;
-      background: transparent;
-      border: none;
-      color: #94a3b8;
-      font-size: 18px;
+      background: #FFFFFF;
+      border: 1.5px solid #111111;
+      color: #111111;
+      font-size: 16px;
+      font-weight: 800;
       line-height: 1;
-      padding: 2px 4px;
+      width: 24px;
+      height: 24px;
       cursor: pointer;
       border-radius: 6px;
+      flex-shrink: 0;
     }
     .vvc-close:hover {
-      color: #ffffff;
-      background: rgba(255,255,255,0.1);
+      background: #FFA800;
     }
     .vvc-matched-track {
       margin-top: 8px;
       font-size: 11.5px;
-      color: #94a3b8;
-      background: rgba(255,255,255,0.04);
+      font-weight: 600;
+      color: #333333;
+      background: #FFFFFF;
+      border: 1.5px solid #111111;
       padding: 5px 8px;
       border-radius: 7px;
       overflow: hidden;
@@ -389,34 +392,37 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
     .vvc-price-box {
-      background: #171c28;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px;
-      padding: 9px 10px;
+      background: #FFFFFF;
+      border: 2px solid #111111;
+      border-radius: 9px;
+      box-shadow: 2px 2px 0 #111111;
+      padding: 8px 10px;
     }
     .vvc-price-label {
-      font-size: 10.5px;
+      font-size: 10px;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #94a3b8;
-      margin-bottom: 3px;
+      color: #525252;
+      margin-bottom: 2px;
     }
     .vvc-price-val {
-      font-size: 18px;
-      font-weight: 800;
-      color: #ffffff;
+      font-size: 19px;
+      font-weight: 900;
+      color: #111111;
       font-variant-numeric: tabular-nums;
     }
-    .vvc-price-val.tier-bargain { color: #4ade80; }
-    .vvc-price-val.tier-mid { color: #fbbf24; }
-    .vvc-price-val.tier-pricey { color: #fb923c; }
-    .vvc-price-val.tier-grail { color: #f472b6; }
+    .vvc-price-val.tier-bargain { color: #15803D; }
+    .vvc-price-val.tier-mid { color: #B45309; }
+    .vvc-price-val.tier-pricey { color: #C2410C; }
+    .vvc-price-val.tier-grail { color: #BE185D; }
     .vvc-price-sub {
       font-size: 11px;
-      color: #94a3b8;
+      font-weight: 600;
+      color: #525252;
       margin-top: 2px;
     }
     .vvc-cond-grid {
@@ -426,84 +432,89 @@
       margin-top: 8px;
     }
     .vvc-cond-cell {
-      background: rgba(255,255,255,0.04);
+      background: #FFFFFF;
+      border: 1.5px solid #111111;
       border-radius: 7px;
-      padding: 5px 6px;
+      padding: 4px 5px;
       text-align: center;
     }
     .vvc-cond-grade {
       font-size: 10px;
-      color: #94a3b8;
-      font-weight: 600;
+      color: #525252;
+      font-weight: 800;
     }
     .vvc-cond-amt {
-      font-size: 12px;
-      font-weight: 700;
-      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #111111;
       font-variant-numeric: tabular-nums;
     }
     .vvc-community {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-top: 10px;
-      padding: 7px 10px;
-      border-radius: 8px;
-      background: rgba(255,255,255,0.04);
-      font-size: 12px;
-      color: #cbd5e1;
+      margin-top: 8px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: #FFFFFF;
+      border: 1.5px solid #111111;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #111111;
     }
     .vvc-actions {
       display: flex;
       gap: 7px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
     .vvc-btn {
       flex: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.07);
-      color: #f8fafc;
+      gap: 4px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 2px solid #111111;
+      background: #FFFFFF;
+      color: #111111;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 800;
       cursor: pointer;
       text-decoration: none;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      box-shadow: 2px 2px 0 #111111;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
     }
     .vvc-btn:hover {
-      background: rgba(255,255,255,0.14);
-      border-color: rgba(255,255,255,0.28);
+      background: #F1EDE2;
+    }
+    .vvc-btn:active {
+      transform: translate(1.5px, 1.5px);
+      box-shadow: 0.5px 0.5px 0 #111111;
     }
     .vvc-btn.primary {
-      background: #f59e0b;
-      border-color: #f59e0b;
-      color: #0b0d12;
+      background: #FFA800;
+      color: #111111;
     }
     .vvc-btn.primary:hover {
-      background: #fbbf24;
+      background: #FF9900;
     }
     .vvc-btn.want-on {
-      background: rgba(236, 72, 153, 0.2);
-      border-color: rgba(236, 72, 153, 0.6);
-      color: #fbcfe8;
+      background: #FF6EA8;
+      color: #111111;
     }
     .vvc-btn:disabled {
       opacity: 0.55;
       cursor: default;
     }
     .vvc-section-label {
-      margin-top: 12px;
-      margin-bottom: 6px;
-      font-size: 11px;
-      font-weight: 600;
+      margin-top: 10px;
+      margin-bottom: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #94a3b8;
+      color: #525252;
     }
     .vvc-candidates {
       display: flex;
@@ -518,20 +529,20 @@
       width: 100%;
       text-align: left;
       padding: 6px 8px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: rgba(255,255,255,0.035);
-      color: #e2e8f0;
-      font-size: 12px;
+      border-radius: 7px;
+      border: 1.5px solid #111111;
+      background: #FFFFFF;
+      color: #111111;
+      font-size: 11.5px;
+      font-weight: 600;
       cursor: pointer;
     }
     .vvc-cand-btn:hover {
-      background: rgba(255,255,255,0.09);
-      border-color: rgba(255,255,255,0.15);
+      background: #FFF1CC;
     }
     .vvc-cand-btn.selected {
-      background: rgba(245, 158, 11, 0.14);
-      border-color: rgba(245, 158, 11, 0.45);
+      background: #FFA800;
+      font-weight: 800;
     }
     .vvc-cand-title {
       flex: 1;
@@ -541,42 +552,42 @@
       text-overflow: ellipsis;
     }
     .vvc-cand-meta {
-      font-size: 11px;
-      color: #94a3b8;
+      font-size: 10.5px;
+      color: #444444;
       white-space: nowrap;
     }
     .vvc-search-form {
       display: flex;
       gap: 6px;
-      margin-top: 10px;
+      margin-top: 9px;
     }
     .vvc-search-input {
       flex: 1;
       min-width: 0;
-      padding: 7px 9px;
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: #0b0d12;
-      color: #f8fafc;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 2px solid #111111;
+      background: #FFFFFF;
+      color: #111111;
       font-size: 12px;
+      font-weight: 600;
       outline: none;
     }
     .vvc-search-input:focus {
-      border-color: #f59e0b;
+      box-shadow: 2px 2px 0 #111111;
     }
     .vvc-notice {
       margin-top: 8px;
       padding: 8px 10px;
-      border-radius: 8px;
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      color: #fde68a;
+      border-radius: 7px;
+      background: #FFF1CC;
+      border: 2px solid #111111;
+      color: #111111;
       font-size: 12px;
+      font-weight: 600;
     }
     .vvc-notice.err {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.35);
-      color: #fecaca;
+      background: #FFC9C9;
     }
     .vvc-pop-foot {
       display: flex;
@@ -584,23 +595,24 @@
       justify-content: space-between;
       margin-top: 10px;
       padding-top: 8px;
-      border-top: 1px solid rgba(255,255,255,0.08);
+      border-top: 1.5px solid rgba(17,17,17,0.16);
       font-size: 11px;
-      color: #94a3b8;
+      font-weight: 600;
+      color: #525252;
     }
     .vvc-refresh-link {
       appearance: none;
-      background: transparent;
-      border: none;
-      color: #fbbf24;
+      background: #FFFFFF;
+      border: 1.5px solid #111111;
+      color: #111111;
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 800;
       cursor: pointer;
-      padding: 2px 4px;
-      border-radius: 5px;
+      padding: 2px 7px;
+      border-radius: 6px;
     }
     .vvc-refresh-link:hover {
-      background: rgba(245, 158, 11, 0.14);
+      background: #FFA800;
     }
   `;
 
@@ -860,7 +872,7 @@
       ${(Number.isFinite(data.have) || Number.isFinite(data.want)) ? `
         <div class="vvc-community">
           <span><strong>Have</strong> ${haveText} &nbsp;·&nbsp; <strong>Want</strong> ${wantText}</span>
-          <span style="color:#94a3b8;font-size:11px;">${H.escapeHtml(ratio)}</span>
+          <span style="color:#525252;font-size:11px;font-weight:700;">${H.escapeHtml(ratio)}</span>
         </div>
       ` : ''}
 
@@ -1064,9 +1076,11 @@
   // ---------------------------------------------------------------------------
 
   function vinylIconSvg() {
-    return `<svg class="vvc-vinyl-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <circle cx="12" cy="12" r="9"/>
-      <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+    return `<svg class="vvc-eyes-glyph" viewBox="0 0 32 24" fill="none">
+      <ellipse cx="9.5" cy="12" rx="7" ry="9.5" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="8" y="16" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="11.5" fill="#111111">$</text>
+      <ellipse cx="22.5" cy="12" rx="7" ry="9.5" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="21" y="16" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="11.5" fill="#111111">$</text>
     </svg>`;
   }
 
@@ -1721,14 +1735,13 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
     .vvc-pl-bar {
-      background: rgba(14, 17, 24, 0.96);
-      backdrop-filter: blur(12px);
-      color: #f1f5f9;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 14px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
-      padding: 10px 12px;
-      width: 344px;
+      background: #FAF8F3;
+      color: #111111;
+      border: 2px solid #111111;
+      border-radius: 12px;
+      box-shadow: 4px 4px 0 #111111;
+      padding: 11px 12px;
+      width: 348px;
       max-width: calc(100vw - 32px);
       font-size: 12px;
       line-height: 1.35;
@@ -1747,111 +1760,124 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 6px;
+      margin-bottom: 7px;
     }
     .vvc-pl-title {
       display: flex;
       align-items: center;
       gap: 7px;
-      font-weight: 700;
-      font-size: 12.5px;
-      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      color: #111111;
     }
     .vvc-pl-dot {
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: #22c55e;
+      background: #22C55E;
+      border: 1.5px solid #111111;
       flex-shrink: 0;
     }
-    .vvc-pl-dot.busy { background: #f59e0b; animation: vvc-blink 1.2s ease-in-out infinite; }
-    .vvc-pl-dot.cool { background: #f97316; }
-    @keyframes vvc-blink { 0%,100%{opacity:.4} 50%{opacity:1} }
+    .vvc-pl-dot.busy { background: #FFA800; animation: vvc-blink 1.2s ease-in-out infinite; }
+    .vvc-pl-dot.cool { background: #FF7D3B; }
+    @keyframes vvc-blink { 0%,100%{opacity:.45} 50%{opacity:1} }
     .vvc-pl-min-btn {
       appearance: none;
-      background: transparent;
-      border: none;
-      color: #94a3b8;
+      background: #FFFFFF;
+      border: 1.5px solid #111111;
+      color: #111111;
       cursor: pointer;
-      font-size: 15px;
+      font-size: 14px;
+      font-weight: 800;
       line-height: 1;
-      padding: 2px 5px;
+      width: 24px;
+      height: 24px;
       border-radius: 6px;
     }
-    .vvc-pl-min-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .vvc-pl-min-btn:hover { background: #FFA800; }
     .vvc-pl-stats {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      color: #cbd5e1;
+      color: #444444;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
-    .vvc-pl-stats strong { color: #ffffff; }
+    .vvc-pl-stats strong { color: #111111; font-weight: 800; }
     .vvc-pl-progress {
-      height: 4px;
+      height: 6px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.1);
+      background: #FFFFFF;
+      border: 1.5px solid #111111;
       overflow: hidden;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
     .vvc-pl-progress-fill {
       height: 100%;
-      background: linear-gradient(90deg, #22c55e, #f59e0b);
+      background: #FFA800;
       transition: width 0.25s ease;
     }
     .vvc-pl-status {
       font-size: 11px;
-      color: #94a3b8;
+      font-weight: 600;
+      color: #525252;
       margin-bottom: 8px;
     }
-    .vvc-pl-status.warn { color: #fbbf24; }
+    .vvc-pl-status.warn { color: #B45309; font-weight: 700; }
+    .vvc-pl-status.ok { color: #15803D; font-weight: 700; }
     .vvc-pl-actions {
       display: flex;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
     .vvc-pl-btn {
       flex: 1;
       appearance: none;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.07);
-      color: #f8fafc;
+      border: 2px solid #111111;
+      background: #FFFFFF;
+      color: #111111;
       font-size: 11.5px;
-      font-weight: 600;
+      font-weight: 800;
       padding: 6px 8px;
       border-radius: 8px;
       cursor: pointer;
+      box-shadow: 2px 2px 0 #111111;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+      white-space: nowrap;
     }
-    .vvc-pl-btn:hover { background: rgba(255,255,255,0.14); }
+    .vvc-pl-btn:hover { background: #F1EDE2; }
+    .vvc-pl-btn:active { transform: translate(1.5px, 1.5px); box-shadow: 0.5px 0.5px 0 #111111; }
     .vvc-pl-btn.primary {
-      background: #f59e0b;
-      border-color: #f59e0b;
-      color: #0b0d12;
+      background: #FFA800;
     }
-    .vvc-pl-btn.primary:hover { background: #fbbf24; }
+    .vvc-pl-btn.primary:hover { background: #FF9900; }
+    .vvc-pl-btn.want {
+      background: #FF6EA8;
+    }
+    .vvc-pl-btn.want:hover { background: #FF559A; }
+    .vvc-pl-btn:disabled { opacity: 0.55; cursor: default; }
     .vvc-pl-filters {
       display: flex;
-      gap: 4px;
+      gap: 5px;
     }
     .vvc-pl-chip {
       flex: 1;
       appearance: none;
-      border: 1px solid rgba(255,255,255,0.1);
-      background: rgba(255,255,255,0.04);
-      color: #cbd5e1;
+      border: 1.5px solid #111111;
+      background: #FFFFFF;
+      color: #111111;
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 800;
       padding: 4px 5px;
       border-radius: 999px;
       cursor: pointer;
       text-align: center;
     }
-    .vvc-pl-chip:hover { background: rgba(255,255,255,0.1); }
+    .vvc-pl-chip:hover { background: #FFF1CC; }
     .vvc-pl-chip.active {
-      background: rgba(245, 158, 11, 0.2);
-      border-color: rgba(245, 158, 11, 0.65);
-      color: #fde68a;
+      background: #111111;
+      color: #FAF8F3;
     }
   `;
 
@@ -1964,6 +1990,38 @@
     const cooldownSec = Math.max(0, Math.ceil((rateLimitState.pausedMs || 0) / 1000));
     const isWorking = pendingCount > 0 || queueStatus.playlistQueueLength > 0;
 
+    // Collect unique matched releases eligible for batch Wantlist (respecting active tier filter!)
+    const eligibleWantlistMap = new Map();
+    for (const b of badges) {
+      if (b.status !== 'done' || !b.data?.releaseId || b.data.inWantlist) continue;
+      if (playlistFilterTier !== 'all') {
+        const p = b.data?.primaryPrice;
+        const tier = p ? H.getPriceTier(p.value, p.currency) : 'none';
+        const tierMatch =
+          (playlistFilterTier === 'bargain' && tier === 'bargain') ||
+          (playlistFilterTier === 'mid' && tier === 'mid') ||
+          (playlistFilterTier === 'rare' && (tier === 'pricey' || tier === 'grail'));
+        if (!tierMatch) continue;
+      }
+      const rid = String(b.data.releaseId);
+      if (!eligibleWantlistMap.has(rid)) {
+        eligibleWantlistMap.set(rid, {
+          releaseId: rid,
+          videoId: b.meta.videoId,
+          title: b.meta.title,
+        });
+      }
+    }
+    const eligibleWantlist = [...eligibleWantlistMap.values()];
+    const filterLabel =
+      playlistFilterTier === 'bargain'
+        ? '≤£15 '
+        : playlistFilterTier === 'mid'
+        ? '£15–45 '
+        : playlistFilterTier === 'rare'
+        ? '£45+ '
+        : '';
+
     if (cooldownSec > 0 && !cooldownTickTimer) {
       cooldownTickTimer = setInterval(() => {
         if (rateLimitState.pausedMs > 0) {
@@ -1979,9 +2037,9 @@
     if (playlistBarMinimized) {
       playlistBarEl.className = 'vvc-pl-bar mini';
       playlistBarEl.innerHTML = `
-        <span class="vvc-pl-dot ${cooldownSec > 0 ? 'cool' : isWorking ? 'busy' : ''}"></span>
+        <span class="vvc-pl-dot ${cooldownSec > 0 ? 'cool' : isWorking || wantlistBatchState.running ? 'busy' : ''}"></span>
         <strong>${doneCount}/${badges.length}</strong>
-        <span>${pricedCount ? `· ${H.formatCompactPrice(totalVal, currency)} total` : 'Vinyl Prices'}</span>
+        <span>${pricedCount ? `· ${H.formatCompactPrice(totalVal, currency)}` : 'Crate Digger'}</span>
       `;
       playlistBarEl.onclick = () => {
         playlistBarMinimized = false;
@@ -1995,8 +2053,14 @@
 
     let statusText = `${rateLimitState.remaining ?? 60}/${rateLimitState.limit ?? 60} Discogs quota`;
     let statusClass = '';
-    if (cooldownSec > 0) {
-      statusText = `Discogs breather: ${cooldownSec}s — auto-resuming safely`;
+    if (wantlistBatchState.running) {
+      statusText = `Adding to Wantlist: ${wantlistBatchState.done}/${wantlistBatchState.total} (${wantlistBatchState.added} added)`;
+      statusClass = 'warn';
+    } else if (wantlistBatchState.message) {
+      statusText = wantlistBatchState.message;
+      statusClass = wantlistBatchState.failed ? 'warn' : 'ok';
+    } else if (cooldownSec > 0) {
+      statusText = `Discogs breather: ${cooldownSec}s — auto-resuming`;
       statusClass = 'warn';
     } else if (queueStatus.queuePaused) {
       statusText = `Paused · ${pendingCount} queued`;
@@ -2005,13 +2069,13 @@
       const modeLabel = rateLimitState.pacingMode === 'cruise' ? 'Cruise control' : 'Scanning';
       statusText = `${modeLabel} · ${pendingCount} queued · ${rateLimitState.remaining ?? 60}/${rateLimitState.limit ?? 60} quota`;
     } else if (doneCount === badges.length && badges.length > 0) {
-      statusText = `All ${badges.length} loaded tracks checked (scroll down for more)`;
+      statusText = `All ${badges.length} loaded tracks saved`;
     }
 
     playlistBarEl.innerHTML = `
       <div class="vvc-pl-top">
         <div class="vvc-pl-title">
-          <span class="vvc-pl-dot ${cooldownSec > 0 ? 'cool' : isWorking ? 'busy' : ''}"></span>
+          <span class="vvc-pl-dot ${cooldownSec > 0 ? 'cool' : isWorking || wantlistBatchState.running ? 'busy' : ''}"></span>
           <span>Playlist Crate Digger</span>
         </div>
         <button class="vvc-pl-min-btn" data-pl-action="minimize" title="Minimize">−</button>
@@ -2040,6 +2104,11 @@
           </button>
           <button class="vvc-pl-btn" data-pl-action="stop">Stop</button>
         ` : ''}
+        ${wantlistBatchState.running ? `
+          <button class="vvc-pl-btn" data-pl-action="stop-wantlist">Stop Wantlist</button>
+        ` : settings.hasToken && eligibleWantlist.length > 0 ? `
+          <button class="vvc-pl-btn want" data-pl-action="wantlist-all">+ Wantlist ${filterLabel}(${eligibleWantlist.length})</button>
+        ` : ''}
       </div>
 
       <div class="vvc-pl-filters">
@@ -2055,6 +2124,7 @@
       updatePlaylistBar();
     });
     playlistBarEl.querySelector('[data-pl-action="price-all"]')?.addEventListener('click', () => {
+      wantlistBatchState.message = '';
       playlistAutoScanActive = true;
       if (queueStatus.queuePaused) sendMsg({ type: 'VVC_RESUME_QUEUE' });
       queueAllPlaylistTracks();
@@ -2073,6 +2143,40 @@
     playlistBarEl.querySelector('[data-pl-action="stop"]')?.addEventListener('click', async () => {
       playlistAutoScanActive = false;
       await sendMsg({ type: 'VVC_CANCEL_PLAYLIST_QUEUE' });
+      updatePlaylistBar();
+    });
+    playlistBarEl.querySelector('[data-pl-action="wantlist-all"]')?.addEventListener('click', async () => {
+      if (!eligibleWantlist.length) return;
+      const plTitleEl =
+        document.querySelector('yt-page-header-view-model h1') ||
+        document.querySelector('ytd-playlist-header-renderer h1') ||
+        document.querySelector('h1');
+      const playlistTitle = (plTitleEl?.textContent || document.title || 'YouTube playlist').replace(/\s+/g, ' ').trim();
+      wantlistBatchState = {
+        running: true,
+        total: eligibleWantlist.length,
+        done: 0,
+        added: 0,
+        failed: 0,
+        message: '',
+      };
+      updatePlaylistBar();
+      const res = await sendMsg({
+        type: 'VVC_BATCH_WANTLIST',
+        items: eligibleWantlist,
+        playlistTitle,
+      });
+      if (!res?.ok) {
+        wantlistBatchState.running = false;
+        wantlistBatchState.failed = 1;
+        wantlistBatchState.message = res?.error || 'Could not start Wantlist batch.';
+        updatePlaylistBar();
+      }
+    });
+    playlistBarEl.querySelector('[data-pl-action="stop-wantlist"]')?.addEventListener('click', async () => {
+      await sendMsg({ type: 'VVC_CANCEL_BATCH_WANTLIST' });
+      wantlistBatchState.running = false;
+      wantlistBatchState.message = `Stopped · added ${wantlistBatchState.added} to Wantlist`;
       updatePlaylistBar();
     });
     playlistBarEl.querySelectorAll('[data-pl-filter]').forEach((btn) => {
@@ -2195,6 +2299,31 @@
       updatePlaylistBar();
     } else if (message.type === 'VVC_RATE_LIMIT_UPDATE' && message.rateLimit) {
       rateLimitState = message.rateLimit;
+      updatePlaylistBar();
+    } else if (message.type === 'VVC_WANTLIST_BATCH_PROGRESS' && message.batch) {
+      const b = message.batch;
+      wantlistBatchState = {
+        running: Boolean(b.running),
+        total: b.total || 0,
+        done: b.done || 0,
+        added: b.added || 0,
+        failed: b.failed || 0,
+        message: b.completed
+          ? b.cancelled
+            ? `Stopped · added ${b.added} to Wantlist`
+            : b.failed
+            ? `Added ${b.added} to Wantlist (${b.failed} failed)`
+            : `Added ${b.added} ${b.added === 1 ? 'release' : 'releases'} to Wantlist ✓`
+          : '',
+      };
+      if (b.addedReleaseId) {
+        for (const badge of thumbMap.values()) {
+          if (badge.data && String(badge.data.releaseId) === String(b.addedReleaseId)) {
+            badge.data = { ...badge.data, inWantlist: true };
+            renderThumbnailBadge(badge);
+          }
+        }
+      }
       updatePlaylistBar();
     }
   });

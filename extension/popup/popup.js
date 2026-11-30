@@ -1,8 +1,10 @@
 const els = {
+  versionTag: document.getElementById('versionTag'),
   enabledToggle: document.getElementById('enabledToggle'),
+  updateBanner: document.getElementById('updateBanner'),
+  updateBannerText: document.getElementById('updateBannerText'),
   authStatus: document.getElementById('authStatus'),
   authBadge: document.getElementById('authBadge'),
-  oauthHint: document.getElementById('oauthHint'),
   quotaStatus: document.getElementById('quotaStatus'),
   cacheCount: document.getElementById('cacheCount'),
   connectOAuthBtn: document.getElementById('connectOAuthBtn'),
@@ -17,6 +19,7 @@ const els = {
   secretInput: document.getElementById('secretInput'),
   saveCredsBtn: document.getElementById('saveCredsBtn'),
   clearCacheBtn: document.getElementById('clearCacheBtn'),
+  checkUpdatesBtn: document.getElementById('checkUpdatesBtn'),
   feedback: document.getElementById('feedback'),
   advancedDetails: document.getElementById('advancedDetails'),
 };
@@ -33,38 +36,50 @@ function showFeedback(text, kind = 'ok') {
   els.feedback.hidden = false;
 }
 
+function renderUpdateBanner(updateInfo) {
+  if (updateInfo?.updateAvailable && updateInfo?.latestVersion) {
+    els.updateBanner.href = updateInfo.downloadUrl || updateInfo.releaseUrl || '#';
+    els.updateBannerText.textContent = `v${updateInfo.latestVersion} available`;
+    els.updateBanner.hidden = false;
+  } else {
+    els.updateBanner.hidden = true;
+  }
+}
+
 function renderStatus(state) {
   const s = state.settings || {};
   const authMode = state.authMode || 'none';
   const user = s.oauthUsername || s.username || '';
 
+  if (chrome.runtime?.getManifest) {
+    els.versionTag.textContent = `v${chrome.runtime.getManifest().version}`;
+  }
+
   if (authMode === 'oauth') {
     els.authStatus.textContent = user ? `@${user}` : 'OAuth OK';
     els.authStatus.className = 'stat-value ok';
-    els.authBadge.textContent = 'OAuth connected';
+    els.authBadge.textContent = 'OAuth';
     els.authBadge.className = 'pill-badge ok';
-    els.oauthHint.textContent = `Signed in as @${user || 'Discogs user'}. Using your own 60 req/min Discogs quota + shared cache.`;
     els.connectOAuthBtn.textContent = 'Reconnect Discogs';
     els.disconnectOAuthBtn.hidden = false;
   } else if (authMode === 'token') {
     els.authStatus.textContent = user ? `@${user}` : 'Token OK';
     els.authStatus.className = 'stat-value ok';
-    els.authBadge.textContent = 'Personal Token';
+    els.authBadge.textContent = 'Token';
     els.authBadge.className = 'pill-badge ok';
-    els.oauthHint.textContent = `Using Personal Access Token (${user ? `@${user}` : 'local'}). You can also switch to 1-click OAuth below.`;
-    els.connectOAuthBtn.textContent = 'Connect Discogs (OAuth)';
+    els.connectOAuthBtn.textContent = 'Connect Discogs';
     els.disconnectOAuthBtn.hidden = true;
   } else if (authMode === 'key_secret') {
     els.authStatus.textContent = 'App Key';
     els.authStatus.className = 'stat-value warn';
-    els.authBadge.textContent = 'Consumer Key';
+    els.authBadge.textContent = 'Key';
     els.authBadge.className = 'pill-badge warn';
     els.connectOAuthBtn.textContent = 'Connect Discogs';
     els.disconnectOAuthBtn.hidden = true;
   } else {
     els.authStatus.textContent = 'Not set';
     els.authStatus.className = 'stat-value err';
-    els.authBadge.textContent = 'Not connected';
+    els.authBadge.textContent = 'Offline';
     els.authBadge.className = 'pill-badge';
     els.connectOAuthBtn.textContent = 'Connect Discogs';
     els.disconnectOAuthBtn.hidden = true;
@@ -83,6 +98,7 @@ function renderStatus(state) {
   }
 
   els.cacheCount.textContent = String(state.cache?.count ?? 0);
+  renderUpdateBanner(state.updateInfo);
 }
 
 async function hydrate() {
@@ -117,7 +133,7 @@ els.connectOAuthBtn.addEventListener('click', async () => {
   if (!workerUrl) {
     els.advancedDetails.open = true;
     els.workerUrlInput.focus();
-    showFeedback('Enter your deployed Cloudflare Worker URL in Advanced first (see worker/README.md).', 'err');
+    showFeedback('Enter an OAuth Worker URL in Advanced first.', 'err');
     return;
   }
 
@@ -163,7 +179,7 @@ els.saveCredsBtn.addEventListener('click', async () => {
   if (test?.ok) {
     showFeedback(test.message || 'Connected to Discogs!', 'ok');
   } else {
-    showFeedback(test?.error || 'Saved settings (connect Discogs to verify).', 'err');
+    showFeedback(test?.error || 'Saved settings.', 'err');
   }
 
   const state = await send({ type: 'VVC_GET_POPUP_SETTINGS' });
@@ -172,9 +188,25 @@ els.saveCredsBtn.addEventListener('click', async () => {
 
 els.clearCacheBtn.addEventListener('click', async () => {
   const res = await send({ type: 'VVC_CLEAR_CACHE' });
-  showFeedback(`Cleared ${res?.cleared ?? 0} cached track prices.`, 'ok');
+  showFeedback(`Cleared ${res?.cleared ?? 0} saved prices.`, 'ok');
   const state = await send({ type: 'VVC_GET_POPUP_SETTINGS' });
   renderStatus(state);
+});
+
+els.checkUpdatesBtn.addEventListener('click', async () => {
+  els.checkUpdatesBtn.disabled = true;
+  els.checkUpdatesBtn.textContent = 'Checking…';
+  const res = await send({ type: 'VVC_CHECK_UPDATES' });
+  els.checkUpdatesBtn.disabled = false;
+  els.checkUpdatesBtn.textContent = 'Check for Updates';
+  renderUpdateBanner(res);
+  if (res?.updateAvailable) {
+    showFeedback(`New release v${res.latestVersion} is ready to download.`, 'ok');
+  } else if (res?.ok) {
+    showFeedback(`Up to date (v${res.currentVersion}).`, 'ok');
+  } else {
+    showFeedback('Could not reach GitHub Releases.', 'err');
+  }
 });
 
 hydrate();
